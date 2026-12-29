@@ -9,7 +9,17 @@
    "photo": false
   }
  ],
- "vers": [],
+ "vers": [
+  {
+   "id": "V-01",
+   "membre": "M-01",
+   "montant": 30000,
+   "mode": "Wave",
+   "date": "2026-12-29",
+   "recu": "DMTL-2026-01",
+   "note": ""
+  }
+ ],
  "kourels": [
   {
    "id": "K-01",
@@ -55,5 +65,5 @@
    "points": "Discussion sur les réunions"
   }
  ],
- "maj": "2026-12-29T17:00:30.594Z"
+ "maj": "2026-12-29T17:05:11.258Z"
 }
