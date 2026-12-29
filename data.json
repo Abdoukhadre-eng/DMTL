@@ -1,0 +1,35 @@
+{
+ "membres": [],
+ "vers": [],
+ "kourels": [
+  {
+   "id": "K-01",
+   "num": 1,
+   "nom": "Kourel 1"
+  },
+  {
+   "id": "K-02",
+   "num": 2,
+   "nom": "Kourel 2"
+  },
+  {
+   "id": "K-03",
+   "num": 3,
+   "nom": "Kourel 3"
+  },
+  {
+   "id": "K-04",
+   "num": 4,
+   "nom": "Kourel 4"
+  },
+  {
+   "id": "K-05",
+   "num": 5,
+   "nom": "Kourel 5"
+  }
+ ],
+ "liens": [],
+ "bark": [],
+ "dep": [],
+ "reu": []
+}

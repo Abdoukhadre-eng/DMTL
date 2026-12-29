@@ -207,9 +207,12 @@ textarea{min-height:80px;resize:vertical}
 
 <script>
 (function(){
-// ===== LIEN DE L'APPLICATION WEB (Apps Script > Déployer > lien qui finit par /exec) =====
-const API='COLLEZ_ICI_LE_LIEN_EXEC';
-// =========================================================================================
+// ===== DONNÉES SUR GITHUB =====
+// Public  : data.json dans ce projet (membres, sass, versements, kourels, Barkelou, réunions…)
+// Privé   : téléphones, adresses et photos dans le projet privé DMTL-prive
+// Pour écrire, le téléphone du trésorier garde une clé GitHub (« token »), donnée une seule fois.
+const PROPRIO='Abdoukhadre-eng',REPO='DMTL',PRIVE='DMTL-prive',BR='main',CODE_DEFAUT='1111';
+// ===============================
 const NUMERO='76 187 55 79',GROUPE='DMTL',GROUPE_LONG='Dahira Moukhlissina Touba Leybar';
 const MODES={wave:{l:'Wave',c:'w',hex:'#1aa3e0'},om:{l:'Orange Money',c:'o',hex:'#f26b00'},cash:{l:'Cash',c:'c',hex:'#15803d'}};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -225,22 +228,80 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const nomC=m=>(m.prenom+' '+m.nom).trim();
 const ini=m=>((m.prenom||'')[0]||'').toUpperCase()+((m.nom||'')[0]||'').toUpperCase();
 const MD=v=>v.mode==='Orange Money'?MODES.om:v.mode==='Cash'?MODES.cash:MODES.wave;
-
 const S={membres:[],vers:[],kourels:[],liens:[],bark:[],dep:[],reu:[],write:false,loaded:false,tab:'accueil'};
-const PH={};let TOKEN='';try{TOKEN=localStorage.getItem('dmtl_tok')||''}catch(_){}
+const PH={};let GH='';try{GH=localStorage.getItem('dmtl_gh')||''}catch(_){}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2800)}
 function status(t){$('#status').textContent=t||'';$('#status').hidden=!t}
-function gs(fn,...a){
-  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API))return Promise.reject(new Error('Le lien /exec n\'est pas encore mis dans l\'application.'));
-  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})})
-    .then(r=>{if(!r.ok)throw new Error('Réseau ('+r.status+')');return r.json()}).then(j=>{if(!j||!j.ok)throw new Error(j&&j.error||'Réponse invalide');return j.data})}
+const enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:Object.assign({Accept:'application/vnd.github+json',Authorization:'Bearer '+GH,'X-GitHub-Api-Version':'2022-11-28'},opt.headers||{})}));
+  if(r.status===401)throw new Error('CLE');if(r.status===404)return null;if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error('GitHub ('+r.status+')');e.code=r.status;e.t=t;throw e}return r.status===204?{}:r.json()}
+async function lire(repo,path){const j=await gh(`/repos/${PROPRIO}/${repo}/contents/${path}?ref=${BR}`);return j?{data:JSON.parse(dec(j.content)),sha:j.sha}:{data:null,sha:null}}
+async function ecrireBrut(repo,path,b64,sha,msg){return gh(`/repos/${PROPRIO}/${repo}/contents/${path}`,{method:'PUT',body:JSON.stringify(Object.assign({message:msg,content:b64,branch:BR},sha?{sha}:{}))})}
+async function effacerFichier(repo,path){try{const j=await gh(`/repos/${PROPRIO}/${repo}/contents/${path}?ref=${BR}`);if(j)await gh(`/repos/${PROPRIO}/${repo}/contents/${path}`,{method:'DELETE',body:JSON.stringify({message:'Suppression '+path,sha:j.sha,branch:BR})})}catch(_){}}
+const vide=()=>({membres:[],vers:[],kourels:[1,2,3,4,5].map(i=>({id:'K-0'+i,num:i,nom:'Kourel '+i})),liens:[],bark:[],dep:[],reu:[]});
+let PUB=null,PRV={membres:{}};
+function fusion(){const d=Object.assign(vide(),PUB||{});d.membres=(d.membres||[]).map(m=>Object.assign({},m,S.write||GH?(PRV.membres[m.id]||{}):{}));return d}
+async function chargerDonnees(){
+  if(GH){const [a,b]=await Promise.all([lire(REPO,'data.json'),lire(PRIVE,'prive.json').catch(()=>({data:null}))]);PUB=a.data||vide();PRV=b.data||{membres:{}};if(!PRV.membres)PRV.membres={}}
+  else{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});PUB=r.ok?await r.json():vide()}
+  return fusion()}
+// Une modification : on relit, on applique, on enregistre (et on recommence si quelqu'un d'autre a écrit en même temps)
+async function modifier(msg,fn){if(!GH)throw new Error('SESSION');
+  for(let essai=0;essai<4;essai++){
+    const [a,b]=await Promise.all([lire(REPO,'data.json'),lire(PRIVE,'prive.json')]);const pub=a.data||vide(),prv=b.data||{membres:{}};if(!prv.membres)prv.membres={};
+    const avantPrv=JSON.stringify(prv);await fn(pub,prv);pub.maj=new Date().toISOString();
+    try{await ecrireBrut(REPO,'data.json',enc(JSON.stringify(pub,null,1)),a.sha,msg);
+      if(JSON.stringify(prv)!==avantPrv)await ecrireBrut(PRIVE,'prive.json',enc(JSON.stringify(prv,null,1)),b.sha,msg);
+      PUB=pub;PRV=prv;return fusion()}
+    catch(e){if(e.code===409||e.code===422){await new Promise(r=>setTimeout(r,600+400*essai));continue}throw e}}
+  throw new Error('trop de modifications en même temps, réessayez')}
+const pad2=n=>String(n).padStart(2,'0');
+function nouvelId(L,pre){let m=0;L.forEach(x=>{const r=String(x.id).match(new RegExp('^'+pre+'-(\\d+)$'));if(r)m=Math.max(m,+r[1])});return pre+'-'+pad2(m+1)}
+const mt=v=>{const n=Math.round(Number(v));return n>0&&n<=1e8?n:0};
+const tx=(v,n)=>String(v==null?'':v).trim().replace(/\s+/g,' ').slice(0,n||120);
+const dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&v<=today()?v:today();
+const lier=(p,k,m)=>{if(p.kourels.some(x=>x.id===k)&&!p.liens.some(l=>l.kourel===k&&l.membre===m))p.liens.push({id:nouvelId(p.liens,'L'),kourel:k,membre:m})};
+const MODEL={wave:'Wave',om:'Orange Money',cash:'Cash'};
+const OPS={
+  ajouterMembre:(m)=>['Ajout de '+tx(m.prenom+' '+m.nom,60),(p,v)=>{const pre=tx(m.prenom,40),nom=tx(m.nom,40),plein=(pre+' '+nom).toLowerCase();
+    if(p.membres.some(x=>(x.prenom+' '+x.nom).toLowerCase()===plein))throw new Error(pre+' '+nom+' est déjà dans la liste.');
+    const id=nouvelId(p.membres,'M');p.membres.push({id,prenom:pre,nom,sass:mt(m.sass),ordre:Math.max(0,...p.membres.map(x=>x.ordre||0))+1,photo:false});
+    v.membres[id]={tel:tx(m.tel,20),adresse:tx(m.adresse,80)};(m.kourels||[]).forEach(k=>lier(p,k,id))}],
+  modifierMembre:(id,m)=>['Modification de '+id,(p,v)=>{const x=p.membres.find(y=>y.id===id);if(!x)throw new Error('Membre introuvable.');
+    if('prenom' in m)x.prenom=tx(m.prenom,40);if('nom' in m)x.nom=tx(m.nom,40);if('sass' in m)x.sass=mt(m.sass);
+    v.membres[id]=v.membres[id]||{};if('tel' in m)v.membres[id].tel=tx(m.tel,20);if('adresse' in m)v.membres[id].adresse=tx(m.adresse,80)}],
+  retirerMembre:(id)=>['Retrait de '+id,(p,v)=>{p.vers=p.vers.filter(x=>x.membre!==id);p.liens=p.liens.filter(x=>x.membre!==id);p.membres=p.membres.filter(x=>x.id!==id);delete v.membres[id];effacerFichier(PRIVE,'photos/'+id+'.jpg')}],
+  verser:(id,montant,mode,date,note)=>['Versement de sass',(p)=>{const m=p.membres.find(x=>x.id===id);if(!m)throw new Error('Membre introuvable.');const n=mt(montant);if(!n)throw new Error('Indiquez le montant.');
+    const vid=nouvelId(p.vers,'V'),d=dt(date);p.vers.push({id:vid,membre:id,montant:n,mode:MODEL[mode]||'Wave',date:d,recu:'DMTL-'+d.slice(0,4)+'-'+vid.split('-')[1],note:tx(note,100)})}],
+  annulerVersement:(id)=>['Annulation d\'un versement',(p)=>{p.vers=p.vers.filter(x=>x.id!==id)}],
+  ajouterKourel:(nom)=>['Nouveau kourel',(p)=>{const n=Math.max(0,...p.kourels.map(k=>k.num))+1;p.kourels.push({id:nouvelId(p.kourels,'K'),num:n,nom:tx(nom,40)||'Kourel '+n})}],
+  renommerKourel:(id,nom)=>['Kourel renommé',(p)=>{const k=p.kourels.find(x=>x.id===id);if(k)k.nom=tx(nom,40)||k.nom}],
+  retirerKourel:(id)=>['Kourel supprimé',(p)=>{p.liens=p.liens.filter(l=>l.kourel!==id);p.kourels=p.kourels.filter(k=>k.id!==id)}],
+  ajouterAuKourel:(k,ids)=>['Ajout dans un kourel',(p)=>[].concat(ids||[]).forEach(m=>lier(p,k,String(m)))],
+  retirerDuKourel:(k,m)=>['Retrait d\'un kourel',(p)=>{p.liens=p.liens.filter(l=>!(l.kourel===k&&l.membre===m))}],
+  ajouterBarkelou:(b)=>['Barkelou',(p)=>{const mat=b.type==='materiel',n=mt(b.montant);if(!mat&&!n)throw new Error('Indiquez le montant.');if(mat&&!tx(b.desc))throw new Error('Décrivez le matériel.');
+    p.bark.push({id:nouvelId(p.bark,'B'),date:dt(b.date),donateur:tx(b.donateur,60)||'Anonyme',type:mat?'Matériel':'Argent',montant:n,desc:tx(b.desc,120)})}],
+  supprimerBarkelou:(id)=>['Barkelou supprimé',(p)=>{p.bark=p.bark.filter(x=>x.id!==id)}],
+  ajouterDepense:(motif,v)=>['Dépense',(p)=>{const n=mt(v);if(!tx(motif)||!n)throw new Error('Indiquez le motif et le montant.');p.dep.push({id:nouvelId(p.dep,'D'),date:today(),motif:tx(motif,80),montant:n})}],
+  supprimerDepense:(id)=>['Dépense supprimée',(p)=>{p.dep=p.dep.filter(x=>x.id!==id)}],
+  ajouterReunion:(r)=>['Réunion',(p)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date||'')))throw new Error('Indiquez la date.');if(!tx(r.lieu))throw new Error('Indiquez le lieu.');
+    p.reu.push({id:nouvelId(p.reu,'R'),date:r.date,heure:tx(r.heure,5),lieu:tx(r.lieu,80),points:String(r.points||'').slice(0,600)})}],
+  supprimerReunion:(id)=>['Réunion supprimée',(p)=>{p.reu=p.reu.filter(x=>x.id!==id)}],
+  mettrePhoto:(id,data)=>['Photo de '+id,async(p)=>{const x=p.membres.find(y=>y.id===id);if(!x)throw new Error('Membre introuvable.');
+    const ex=await gh(`/repos/${PROPRIO}/${PRIVE}/contents/photos/${id}.jpg?ref=${BR}`);await ecrireBrut(PRIVE,'photos/'+id+'.jpg',String(data).split(',')[1],ex&&ex.sha,'Photo '+id);x.photo=true}]
+};
 function appliquer(d,cache){if(!d)return;['membres','vers','kourels','liens','bark','dep','reu'].forEach(k=>S[k]=d[k]||[]);S.loaded=true;
   if(!cache){try{localStorage.setItem('dmtl_data',JSON.stringify(Object.assign({},d,{membres:d.membres.map(m=>Object.assign({},m,{tel:'',adresse:''}))})))}catch(_){}}
   render()}
-const api=(fn,...a)=>gs(fn,TOKEN,...a).then(appliquer);
-function sortir(){TOKEN='';try{localStorage.removeItem('dmtl_tok')}catch(_){}S.write=false;S.membres.forEach(m=>{m.tel='';m.adresse=''});render()}
+const api=(fn,...a)=>{const [msg,f]=OPS[fn](...a);return modifier(msg,f).then(appliquer)};
+function sortir(){S.write=false;try{localStorage.removeItem('dmtl_ok')}catch(_){}S.membres.forEach(m=>{m.tel='';m.adresse=''});render()}
 async function save(p,ok){try{await p;if(ok)toast(ok);return true}catch(e){
-  if(/SESSION/.test(e.message)){sortir();status('Session expirée : reconnectez-vous comme trésorier.')}else status('Enregistrement impossible ('+e.message+'). Réessayez.');return false}}
+  if(/SESSION|CLE/.test(e.message)){status(/CLE/.test(e.message)?'La clé GitHub de ce téléphone ne marche plus : reconnectez-vous et collez une nouvelle clé.':'Connectez-vous comme trésorier.');if(/CLE/.test(e.message)){GH='';try{localStorage.removeItem('dmtl_gh')}catch(_){}sortir()}}
+  else status('Enregistrement impossible ('+e.message+'). Réessayez.');return false}}
+// code du trésorier (4 chiffres), gardé sous forme d'empreinte dans data.json
+async function empreinte(sel,c){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sel+':'+c));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function codeOk(c){const k=(PUB&&PUB.code)||null;if(!k)return c===CODE_DEFAUT;return (await empreinte(k.sel,c))===k.hash}
 
 // ---------- calculs ----------
 const versDe=id=>S.vers.filter(v=>v.membre===id);
@@ -329,7 +390,7 @@ function fermer(){$('#ov').hidden=true;ouvert=null}
 $('#ov').onclick=e=>{if(e.target===$('#ov'))fermer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 
-async function chargerPhoto(m){if(!m.photo||PH[m.id]||!S.write)return;try{PH[m.id]=await gs('getPhoto',TOKEN,m.id);render()}catch(_){}}
+async function chargerPhoto(m){if(!m.photo||PH[m.id]||!GH)return;try{const j=await gh(`/repos/${PROPRIO}/${PRIVE}/contents/photos/${m.id}.jpg?ref=${BR}`);if(j){PH[m.id]='data:image/jpeg;base64,'+j.content.replace(/\s/g,'');render()}}catch(_){}}
 
 function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;chargerPhoto(m);
   const draw=()=>{const m=S.membres.find(x=>x.id===id);if(!m){fermer();return}
@@ -478,24 +539,36 @@ $('#btnCode').onclick=()=>{
   $('#cA').focus();$('#cNo').onclick=fermer;const err=t=>{const x=$('#cMsg');x.textContent=t;x.hidden=false};
   $('#cOk').onclick=async()=>{const a=$('#cA').value.trim(),n=$('#cN').value.trim(),c=$('#cC').value.trim();
     if(!a)return err('Tapez le code actuel.');if(!/^\d{4}$/.test(n))return err('Le nouveau code doit avoir exactement 4 chiffres.');if(n!==c)return err('Les deux nouveaux codes ne sont pas pareils.');
-    try{const t=await gs('changerCode',TOKEN,a,n);TOKEN=t;try{localStorage.setItem('dmtl_tok',t)}catch(_){}fermer();toast('Nouveau code enregistré ✅')}
-    catch(e){err(/ANCIEN/.test(e.message)?'Le code actuel est incorrect.':/SESSION/.test(e.message)?'Session expirée : reconnectez-vous.':e.message)}}};
-$('#btnAdmin').onclick=()=>{if(S.write){gs('deconnexion',TOKEN).catch(()=>{});sortir();toast('Déconnecté');return}
-  dlg(`<div><div class="lab">Réservé au trésorier</div><h2>Connexion</h2></div><input id="lgPin" class="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" aria-label="Code du trésorier"><div class="lmsg" id="lgMsg" hidden></div><div class="acts"><button class="btn" type="button" id="lgNo">Annuler</button><button class="btn pri" type="button" id="lgOk">Se connecter</button></div>`);
-  $('#lgNo').onclick=fermer;$('#lgPin').focus();const go=async()=>{const c=$('#lgPin').value.trim();if(!c)return;
-    try{TOKEN=await gs('connexion',c);try{localStorage.setItem('dmtl_tok',TOKEN)}catch(_){}S.write=true;fermer();charger();toast('Mode trésorier activé')}
-    catch(err){const x=$('#lgMsg');x.textContent=/BLOQUE/.test(err.message)?'Trop d\'essais : réessayez dans 10 minutes.':/CODE/.test(err.message)?'Code incorrect.':err.message;x.hidden=false}};
+    if(!(await codeOk(a)))return err('Le code actuel est incorrect.');
+    try{const sel=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now(),h=await empreinte(sel,n);await modifier('Nouveau code du trésorier',p=>{p.code={sel,hash:h}});fermer();toast('Nouveau code enregistré ✅')}
+    catch(e){err('Impossible : '+e.message)}}};
+$('#btnAdmin').onclick=()=>{if(S.write){sortir();toast('Déconnecté');return}
+  dlg(`<div><div class="lab">Réservé au trésorier</div><h2>Connexion</h2></div><input id="lgPin" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="Code du trésorier">
+    ${GH?'':`<div class="box" style="border-top-color:var(--sun)"><div class="bb"><b>Clé GitHub de ce téléphone</b><small style="color:var(--muted)">À coller une seule fois sur chaque téléphone du trésorier. Elle permet d'enregistrer les changements. Ne la partagez jamais.</small><input id="lgKey" type="password" autocomplete="off" placeholder="github_pat_…"></div></div>`}
+    <div class="lmsg" id="lgMsg" hidden></div><div class="acts"><button class="btn" type="button" id="lgNo">Annuler</button><button class="btn pri" type="button" id="lgOk">Se connecter</button></div>`);
+  $('#lgNo').onclick=fermer;$('#lgPin').focus();const err=t=>{const x=$('#lgMsg');x.textContent=t;x.hidden=false};
+  const go=async()=>{const c=$('#lgPin').value.trim();if(!c)return;
+    if(lg.n>=8&&Date.now()-lg.t<600000)return err('Trop d\'essais : réessayez dans 10 minutes.');
+    const key=$('#lgKey')?$('#lgKey').value.trim():'';const ancien=GH;
+    try{if(key){GH=key;const r=await gh(`/repos/${PROPRIO}/${REPO}`);if(!r||!(r.permissions&&r.permissions.push))throw new Error('Cette clé ne peut pas écrire dans le projet '+REPO+'.');
+        const p2=await gh(`/repos/${PROPRIO}/${PRIVE}`);if(!p2)throw new Error('Le projet privé '+PRIVE+' est introuvable avec cette clé.')}
+      else if(!GH)return err('Collez la clé GitHub de ce téléphone.');
+      await chargerDonnees();
+      if(!(await codeOk(c))){lg.n++;lg.t=Date.now();GH=ancien;return err('Code incorrect.')}
+      lg.n=0;try{localStorage.setItem('dmtl_gh',GH);localStorage.setItem('dmtl_ok',String(Date.now()+30*864e5))}catch(_){}S.write=true;fermer();appliquer(fusion());S.membres.forEach(chargerPhoto);toast('Mode trésorier activé')}
+    catch(e){GH=ancien;err(/CLE/.test(e.message)?'Clé GitHub refusée : vérifiez-la.':e.message)}};
   $('#lgOk').onclick=go;$('#lgPin').onkeydown=e=>{if(e.key==='Enter')go()}};
+const lg={n:0,t:0};
 
 // ---------- données ----------
 let essais=0;
-function charger(){return gs('getData',TOKEN).then(d=>{essais=0;status('');appliquer(d);S.membres.forEach(chargerPhoto)}).catch(e=>{essais++;
-  if(/lien \/exec/.test(e.message)){status(e.message);return}
+function charger(){return chargerDonnees().then(d=>{essais=0;status('');appliquer(d);S.membres.forEach(chargerPhoto)}).catch(e=>{essais++;
+  if(/CLE/.test(e.message)){GH='';try{localStorage.removeItem('dmtl_gh')}catch(_){}sortir();charger();return}
   if(!S.loaded||essais>=3)status('Connexion difficile : nouvel essai automatique…');setTimeout(charger,Math.min(30000,4000*essais))})}
 try{const c=JSON.parse(localStorage.getItem('dmtl_data')||'null');if(c)appliquer(c,true)}catch(_){}
 render();
-(async()=>{if(TOKEN){try{S.write=await gs('verifier',TOKEN)}catch(_){S.write=false}if(!S.write)sortir()}
-  await charger();setInterval(()=>{if(document.visibilityState==='visible'&&$('#ov').hidden)charger()},30000)})();
+(async()=>{try{S.write=!!GH&&Number(localStorage.getItem('dmtl_ok')||0)>Date.now()}catch(_){S.write=false}
+  await charger();setInterval(()=>{if(document.visibilityState==='visible'&&$('#ov').hidden)charger()},GH?30000:60000)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#ov').hidden)charger()});
 if('serviceWorker' in navigator&&window.isSecureContext)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
