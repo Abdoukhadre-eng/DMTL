@@ -28,6 +28,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .btn.link{border:0;background:none;padding:4px 6px;color:var(--muted);text-decoration:underline;font-size:13px}
 .btn.link.sure,.btn.dang{color:var(--bad)}
 .btn.sm{padding:6px 10px;font-size:13px}
+.btn.del{background:var(--bad);border-color:var(--bad);color:#fff}.btn.full{width:100%}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
 textarea{min-height:80px;resize:vertical}
@@ -367,8 +368,9 @@ function renderMembres(){const q=norm($('#qMem').value),fk=$('#fKourel').value;
   $('#memList').innerHTML=L.length?L.map(m=>{const v=verse(m.id),r=Math.max(0,m.sass-v),ks=kourelsDe(m.id);
     const st=!m.sass?'<span class="chip">sass à fixer</span>':r?`<span class="chip bad">reste ${N(r)} F</span>`:'<span class="chip ok">✓ à jour</span>';
     return `<div class="row cl" data-m="${esc(m.id)}">${avatar(m)}<div class="g"><b>${esc(nomC(m))}</b><small>${ks.map(k=>`<span class="chip">${esc(k.nom)}</span>`).join('')||'aucun kourel'}</small></div>
-      <div class="r"><div class="num"><b>${N(v)}</b> / ${N(m.sass)} F</div><div class="bar"><i style="width:${m.sass?Math.min(100,100*v/m.sass):0}%"></i></div>${st}</div></div>`}).join(''):'<div class="empty">Aucun membre ne correspond.</div>';
-  $$('#memList [data-m]').forEach(e=>e.onclick=()=>ficheMembre(e.dataset.m));
+      <div class="r"><div class="num"><b>${N(v)}</b> / ${N(m.sass)} F</div><div class="bar"><i style="width:${m.sass?Math.min(100,100*v/m.sass):0}%"></i></div>${st}${S.write?`<button class="btn sm del" style="display:block;margin:6px 0 0 auto;padding:3px 9px;font-size:12px" type="button" data-sup="${esc(m.id)}" title="Supprimer ${esc(nomC(m))}" aria-label="Supprimer ${esc(nomC(m))}">🗑</button>`:''}</div></div>`}).join(''):'<div class="empty">Aucun membre ne correspond.</div>';
+  $$('#memList [data-m]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('[data-sup]'))return;ficheMembre(e.dataset.m)});
+  $$('#memList [data-sup]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();supprimerMembre(b.dataset.sup)});
 }
 function renderKourels(){
   if(!S.loaded){$('#kList').innerHTML='<div class="empty">Chargement…</div>';return}
@@ -418,6 +420,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 
 async function chargerPhoto(m){if(!m.photo||PH[m.id]||!GH)return;try{const j=await gh(`/repos/${PROPRIO}/${PRIVE}/contents/photos/${m.id}.jpg?ref=${BR}`);if(j){PH[m.id]='data:image/jpeg;base64,'+j.content.replace(/\s/g,'');render()}}catch(_){}}
 
+function supprimerMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;const n=versDe(m.id).length;
+  dlg(`<div><div class="lab" style="color:var(--bad)">Attention</div><h2>Supprimer ${esc(nomC(m))} ?</h2></div>
+    <p style="margin:0">Ce membre sera enlevé de la liste et de tous ses kourels.${n?` <b>Ses ${n} versement${n>1?'s':''} (${N(verse(m.id))} F) seront aussi effacés.</b>`:''}</p>
+    <p style="margin:0;color:var(--muted)">On ne peut pas revenir en arrière.</p>
+    <div class="acts"><button class="btn" type="button" id="sNo">Non, garder</button><button class="btn del" type="button" id="sOk">🗑 Oui, supprimer</button></div>`);
+  $('#sNo').onclick=fermer;$('#sOk').onclick=()=>{fermer();save(api('retirerMembre',m.id),nomC(m)+' supprimé')}}
 function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;chargerPhoto(m);
   const draw=()=>{const m=S.membres.find(x=>x.id===id);if(!m){fermer();return}
     const v=verse(m.id),r=Math.max(0,m.sass-v),V=versDe(m.id).sort((a,b)=>b.date.localeCompare(a.date)),ks=kourelsDe(m.id);
@@ -436,7 +444,8 @@ function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;charg
         <input id="pPre" value="${esc(m.prenom)}" placeholder="Prénom"><input id="pNom" value="${esc(m.nom)}" placeholder="Nom">
         <input id="pTel" value="${esc(m.tel)}" placeholder="Téléphone" inputmode="tel"><input id="pAdr" value="${esc(m.adresse)}" placeholder="Adresse">
         <label class="btn full" style="text-align:center">📷 ${m.photo?'Changer la photo':'Ajouter une photo'}<input id="pPhoto" type="file" accept="image/*" hidden></label>
-        <button class="btn pri" type="button" id="pOk">Enregistrer le profil</button><button class="btn link dang" type="button" id="pDel">Retirer ce membre</button></div></details>`:''}`;
+        <button class="btn pri" type="button" id="pOk">Enregistrer le profil</button></div></details>
+      <button class="btn del full" type="button" id="pDel">🗑 Supprimer ce membre</button>`:''}`;
     $('#fClose').onclick=fermer;$('#fRel').onclick=()=>copier(releve(m),'Relevé copié : collez-le sur WhatsApp');$('#fBadge').onclick=()=>badge(m);
     $$('#dlg [data-vr]').forEach(b=>b.onclick=()=>recuVers(b.dataset.vr));
     if(!S.write)return;
@@ -448,8 +457,7 @@ function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;charg
     $$('#dlg [data-vd]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Confirmer';return}save(api('annulerVersement',b.dataset.vd),'Versement annulé')});
     $('#pOk').onclick=()=>save(api('modifierMembre',m.id,{prenom:$('#pPre').value,nom:$('#pNom').value,tel:$('#pTel').value,adresse:$('#pAdr').value}),'Profil enregistré');
     $('#pPhoto').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=await reduire(f);PH[m.id]=d;await save(api('mettrePhoto',m.id,d),'Photo enregistrée')}catch(err){status('Photo impossible : '+err.message)}};
-    const del=$('#pDel');del.onclick=()=>{if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='Confirmer : retirer '+nomC(m)+' et tous ses versements';return}
-      fermer();save(api('retirerMembre',m.id),nomC(m)+' retiré')};
+    $('#pDel').onclick=()=>supprimerMembre(m.id);
   };
   dlg('',draw);draw();
 }
