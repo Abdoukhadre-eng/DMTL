@@ -31,5 +31,14 @@
  "liens": [],
  "bark": [],
  "dep": [],
- "reu": []
+ "reu": [
+  {
+   "id": "R-01",
+   "date": "2026-12-30",
+   "heure": "17:32",
+   "lieu": "Keure Adama diop",
+   "points": "Discussion sur les réunions"
+  }
+ ],
+ "maj": "2026-12-29T16:32:38.392Z"
 }
