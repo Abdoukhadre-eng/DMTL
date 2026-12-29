@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DMTL – Dahira Moukhlissina Touba Leybar</title>
-<meta name="theme-color" content="#1565c0">
+<meta name="theme-color" content="#0b6b35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#eef4fb;--panel:#fff;--panel2:#e5eef9;--ink:#0d2340;--ink2:#34506f;--muted:#64809f;--line:#d2e0f0;
-  --accent:#1565c0;--accent-ink:#fff;--accent-soft:#d9e8fb;--sun:#ffe14d;--sun-ink:#2a2200;--sun-soft:#fff7cf;
+:root{--bg:#f1f7f2;--panel:#fff;--panel2:#e6f2e9;--ink:#0f2a1a;--ink2:#2f5240;--muted:#5f7f6c;--line:#cfe3d5;
+  --accent:#0b7a3b;--accent-ink:#fff;--accent-soft:#daf0e1;--sun:#0b7a3b;--sun-ink:#fff;--sun-soft:#e9f7ee;
+  --g1:#0b6b35;--g2:#13914a;--g3:#1fb35c;
   --ok:#15803d;--ok-soft:#dcf5e4;--bad:#c62828;--bad-soft:#fde3e3;--wave:#1aa3e0;--om:#f26b00;--cash:#15803d;
   --f:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#07111f;--panel:#0e1c30;--panel2:#15263f;--ink:#e6eefa;--ink2:#b5c7de;--muted:#7f97b5;--line:#22385a;
-  --accent:#5a9cf0;--accent-ink:#04152b;--accent-soft:#16305a;--sun-soft:#3a3412;--ok:#4ade80;--ok-soft:#12321f;--bad:#f87171;--bad-soft:#3b1717;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{--bg:#07150d;--panel:#0d2216;--panel2:#13301f;--ink:#e7f5ec;--ink2:#b6d6c2;--muted:#82a891;--line:#1f4430;
+  --accent:#3ccf78;--accent-ink:#04200f;--accent-soft:#143a24;--sun:#3ccf78;--sun-ink:#04200f;--sun-soft:#143a24;--ok:#4ade80;--ok-soft:#12321f;--bad:#f87171;--bad-soft:#3b1717;color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
 .wrap{max-width:860px;margin:0 auto;padding:12px 14px 90px;display:flex;flex-direction:column;gap:14px}
@@ -32,10 +33,24 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);bord
 textarea{min-height:80px;resize:vertical}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .top .who{font-size:13px;color:var(--muted)}
-.banner{background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
-.banner img{display:block;width:100%}
-.fin{border-radius:18px;overflow:hidden;position:relative;background:#18a6e8}
-.fin img{display:block;width:100%}
+.hero{position:relative;overflow:hidden;border-radius:24px;color:#fff;text-align:center;padding:26px 18px 22px;
+  background:radial-gradient(120% 90% at 50% 0%,var(--g3) 0%,var(--g2) 38%,var(--g1) 100%);box-shadow:0 10px 30px -12px rgba(11,107,53,.55)}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.14)}
+.hero:before{width:340px;height:340px;left:-120px;top:-150px}.hero:after{width:260px;height:260px;right:-90px;bottom:-130px}
+.hero .bism{position:relative;font-size:22px;letter-spacing:.02em;opacity:.95;font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif}
+.hero .ring{position:relative;width:150px;height:150px;margin:12px auto 14px;border-radius:50%;background:#fff;padding:7px;
+  box-shadow:0 0 0 5px rgba(255,255,255,.28),0 12px 26px -8px rgba(0,0,0,.35)}
+.hero .ring img{display:block;width:100%;height:100%;border-radius:50%}
+.hero h1{position:relative;font-size:46px;font-weight:900;letter-spacing:.14em;line-height:1;margin:0}
+.hero .long{position:relative;margin-top:8px;font-size:14.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.hero .sep{position:relative;display:flex;align-items:center;gap:10px;justify-content:center;margin:12px auto 0;max-width:280px;font-size:12.5px;opacity:.9}
+.hero .sep:before,.hero .sep:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.5)}
+.fin{border-radius:22px;background:var(--panel);border:2px solid var(--accent);padding:16px 16px 14px;text-align:center}
+.fin .t{font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.fin .modes{display:flex;justify-content:center;gap:8px;margin:10px 0 6px;flex-wrap:wrap}
+.fin .modes span{border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px;color:#fff}
+.fin .tel{font-size:40px;font-weight:900;letter-spacing:.04em;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.15}
+.fin .who{font-size:12.5px;color:var(--muted)}
 .fin .acts{position:absolute;right:10px;bottom:10px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:12px 14px;min-width:0}
@@ -102,8 +117,19 @@ textarea{min-height:80px;resize:vertical}
   <!-- ACCUEIL -->
   <section data-page="accueil">
     <div style="display:flex;flex-direction:column;gap:14px">
-      <div class="banner"><img src="logo-bandeau.jpg" alt="DMTL – Dahira Moukhlissina Touba Leybar"></div>
-      <div class="fin"><img src="finance.jpg" alt="Pour vos cotisations et Barkelou : Wave ou Orange Money au 76 187 55 79"></div>
+      <div class="hero">
+        <div class="bism" lang="ar">بسم الله الرحمن الرحيم</div>
+        <div class="ring"><img src="logo-hd.png" alt="Logo du Dahira"></div>
+        <h1>DMTL</h1>
+        <div class="long">Dahira Moukhlissina<br>Touba Leybar</div>
+        <div class="sep">Sass · Kourels · Barkelou</div>
+      </div>
+      <div class="fin">
+        <div class="t">Pour vos sass et Barkelou</div>
+        <div class="modes"><span style="background:var(--wave)">Wave</span><span style="background:var(--om)">Orange Money</span></div>
+        <div class="tel">76 187 55 79</div>
+        <div class="who">Commission finance</div>
+      </div>
       <button class="btn sun" type="button" id="copyNum">📋 Copier le numéro 76 187 55 79</button>
       <div class="kpis">
         <div class="kpi k1" style="grid-column:1/-1"><span class="lab">En caisse</span><div class="v" id="kCaisse">—</div><div class="s" id="kCaisseS"></div></div>
@@ -459,22 +485,22 @@ function reduire(f){return new Promise((res,rej)=>{const img=new Image(),u=URL.c
 const IMG={};function charge(src){return IMG[src]||(IMG[src]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}))}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function wrap(c,t,x,y,w,lh,max){const mots=String(t||'').split(/\s+/);let l='',n=0;for(const m of mots){const e=l?l+' '+m:m;if(c.measureText(e).width>w&&l){c.fillText(l,x,y+n*lh);n++;l=m;if(max&&n>=max)return n}else l=e}if(l){c.fillText(l,x,y+n*lh);n++}return n}
-async function entete(c,W,h,titre){const g=c.createLinearGradient(0,0,W,h);g.addColorStop(0,'#0d47a1');g.addColorStop(1,'#1e88e5');c.fillStyle=g;c.fillRect(0,0,W,h);
-  const lg=await charge('logo-rond.png');if(lg){c.save();c.beginPath();c.arc(90,h/2,62,0,7);c.fillStyle='#fff';c.fill();c.drawImage(lg,30,h/2-60,120,120);c.restore()}
-  c.fillStyle='#ffe14d';c.font='800 46px "Segoe UI",sans-serif';c.fillText(GROUPE,176,h/2-8);c.fillStyle='#fff';c.font='600 21px "Segoe UI",sans-serif';c.fillText(GROUPE_LONG.toUpperCase(),176,h/2+26);
-  if(titre){c.fillStyle='#cfe3ff';c.font='700 18px "Segoe UI",sans-serif';c.fillText(titre,176,h/2+56)}}
+async function entete(c,W,h,titre){const g=c.createLinearGradient(0,0,W,h);g.addColorStop(0,'#0b6b35');g.addColorStop(1,'#13914a');c.fillStyle=g;c.fillRect(0,0,W,h);
+  const lg=await charge('logo-hd.png');if(lg){c.save();c.beginPath();c.arc(90,h/2,62,0,7);c.fillStyle='#fff';c.fill();c.drawImage(lg,30,h/2-60,120,120);c.restore()}
+  c.fillStyle='#ffffff';c.font='800 46px "Segoe UI",sans-serif';c.fillText(GROUPE,176,h/2-8);c.fillStyle='#fff';c.font='600 21px "Segoe UI",sans-serif';c.fillText(GROUPE_LONG.toUpperCase(),176,h/2+26);
+  if(titre){c.fillStyle='#daf0e1';c.font='700 18px "Segoe UI",sans-serif';c.fillText(titre,176,h/2+56)}}
 function montrer(cv,nom,texte){const url=cv.toDataURL('image/png');
   dlg(`<img class="prev" src="${url}" alt="Image à partager"><div class="acts"><button class="btn" type="button" id="iNo">Fermer</button>${texte?'<button class="btn" type="button" id="iTx">📋 Texte</button>':''}<button class="btn" type="button" id="iSh">📤 Partager</button><button class="btn pri" type="button" id="iDl">⬇️ Télécharger</button></div>`);
   $('#iNo').onclick=fermer;if(texte)$('#iTx').onclick=()=>copier(texte,'Texte copié');
   $('#iDl').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=nom;document.body.appendChild(a);a.click();a.remove();toast('Image téléchargée (sinon : appui long sur l\'image)')};
   $('#iSh').onclick=()=>cv.toBlob(async b=>{const f=new File([b],nom,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:GROUPE});return}}catch(_){return}$('#iDl').click()})}
 const fichier=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-async function recu(o){const cv=$('#cv'),W=720,H=900;cv.width=W;cv.height=H;const c=cv.getContext('2d');c.fillStyle='#eef4fb';c.fillRect(0,0,W,H);
+async function recu(o){const cv=$('#cv'),W=720,H=900;cv.width=W;cv.height=H;const c=cv.getContext('2d');c.fillStyle='#f1f7f2';c.fillRect(0,0,W,H);
   c.save();rr(c,24,24,W-48,H-48,26);c.clip();c.fillStyle='#fff';c.fillRect(0,0,W,H);c.translate(24,24);await entete(c,W-48,200,o.titre);c.restore();
-  let y=290;o.lignes.forEach(([a,b,col])=>{c.fillStyle='#64809f';c.font='700 16px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),64,y);c.fillStyle=col||'#0d2340';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,64,y+36,W-128,32,2);
-    c.strokeStyle='#d2e0f0';c.setLineDash([6,6]);c.beginPath();c.moveTo(64,y+58);c.lineTo(W-64,y+58);c.stroke();c.setLineDash([]);y+=96});
-  c.fillStyle='#e5eef9';rr(c,64,y,W-128,110,18);c.fill();c.fillStyle='#64809f';c.font='700 16px "Segoe UI",sans-serif';c.fillText(o.mtLab,88,y+38);
-  c.fillStyle='#0d47a1';c.font='700 40px ui-monospace,Menlo,monospace';c.fillText(o.mt,88,y+88);
+  let y=290;o.lignes.forEach(([a,b,col])=>{c.fillStyle='#5f7f6c';c.font='700 16px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),64,y);c.fillStyle=col||'#0f2a1a';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,64,y+36,W-128,32,2);
+    c.strokeStyle='#cfe3d5';c.setLineDash([6,6]);c.beginPath();c.moveTo(64,y+58);c.lineTo(W-64,y+58);c.stroke();c.setLineDash([]);y+=96});
+  c.fillStyle='#e6f2e9';rr(c,64,y,W-128,110,18);c.fill();c.fillStyle='#5f7f6c';c.font='700 16px "Segoe UI",sans-serif';c.fillText(o.mtLab,88,y+38);
+  c.fillStyle='#0b6b35';c.font='700 40px ui-monospace,Menlo,monospace';c.fillText(o.mt,88,y+88);
   c.save();c.translate(W-150,y+56);c.rotate(-.18);c.strokeStyle='#15803d';c.lineWidth=5;rr(c,-82,-32,164,64,12);c.stroke();c.fillStyle='#15803d';c.font='800 34px "Segoe UI",sans-serif';c.textAlign='center';c.fillText(o.tampon||'REÇU',0,12);c.restore();
   c.fillStyle='#34506f';c.font='500 17px "Segoe UI",sans-serif';c.fillText(o.pied1||'Jërëjëf ! Qu\'Allah agrée.',64,y+160);c.fillText('Wave ou Orange Money : '+NUMERO,64,y+190);return cv}
 async function recuVers(id){const v=S.vers.find(x=>x.id===id),m=v&&S.membres.find(x=>x.id===v.membre);if(!v||!m)return;const r=Math.max(0,m.sass-verse(m.id));
@@ -485,25 +511,25 @@ async function recuBark(id){const b=S.bark.find(x=>x.id===id);if(!b)return;const
   montrer(cv,`barkelou-dmtl-${fichier(b.donateur)}-${b.date}.png`,[`🎁 *BARKELOU — ${GROUPE}*`,'',`👤 ${b.donateur}`,mat?`📦 ${b.desc}`:`💰 ${F(b.montant)}${b.desc?' — '+b.desc:''}`,`🗓️ ${fd(b.date)}`,'','Jërëjëf ! Qu\'Allah agrée.'].join('\n'))}
 async function badge(m){await chargerPhoto(m);const cv=$('#cv'),W=1012,H=638;cv.width=W;cv.height=H;const c=cv.getContext('2d');
   c.save();rr(c,0,0,W,H,36);c.clip();c.fillStyle='#fff';c.fillRect(0,0,W,H);await entete(c,W,190,'CARTE DE MEMBRE');
-  c.fillStyle='#ffe14d';c.fillRect(0,H-46,W,46);c.fillStyle='#0d2340';c.font='700 20px "Segoe UI",sans-serif';c.textAlign='center';c.fillText('Wave / Orange Money : '+NUMERO,W/2,H-16);c.textAlign='left';
-  const px=60,py=230,ps=300;c.save();rr(c,px,py,ps,ps,24);c.clip();c.fillStyle='#d9e8fb';c.fillRect(px,py,ps,ps);
-  const ph=PH[m.id]?await charge(PH[m.id]):null;if(ph)c.drawImage(ph,px,py,ps,ps);else{c.fillStyle='#1565c0';c.font='800 120px "Segoe UI",sans-serif';c.textAlign='center';c.fillText(ini(m),px+ps/2,py+ps/2+42);c.textAlign='left'}
-  c.restore();c.strokeStyle='#1565c0';c.lineWidth=6;rr(c,px,py,ps,ps,24);c.stroke();
-  const x=410;let y=270;c.fillStyle='#0d2340';c.font='800 46px "Segoe UI",sans-serif';y+=wrap(c,nomC(m),x,y,W-x-50,52,2)*52;
+  c.fillStyle='#ffffff';c.fillRect(0,H-46,W,46);c.fillStyle='#0f2a1a';c.font='700 20px "Segoe UI",sans-serif';c.textAlign='center';c.fillText('Wave / Orange Money : '+NUMERO,W/2,H-16);c.textAlign='left';
+  const px=60,py=230,ps=300;c.save();rr(c,px,py,ps,ps,24);c.clip();c.fillStyle='#daf0e1';c.fillRect(px,py,ps,ps);
+  const ph=PH[m.id]?await charge(PH[m.id]):null;if(ph)c.drawImage(ph,px,py,ps,ps);else{c.fillStyle='#0b7a3b';c.font='800 120px "Segoe UI",sans-serif';c.textAlign='center';c.fillText(ini(m),px+ps/2,py+ps/2+42);c.textAlign='left'}
+  c.restore();c.strokeStyle='#0b7a3b';c.lineWidth=6;rr(c,px,py,ps,ps,24);c.stroke();
+  const x=410;let y=270;c.fillStyle='#0f2a1a';c.font='800 46px "Segoe UI",sans-serif';y+=wrap(c,nomC(m),x,y,W-x-50,52,2)*52;
   const ks=kourelsDe(m.id).map(k=>k.nom).join(', ');
-  [['Téléphone',m.tel],['Adresse',m.adresse],['Kourel',ks],['N° de membre',m.id]].forEach(([a,b])=>{if(!b)return;c.fillStyle='#64809f';c.font='700 18px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),x,y+8);c.fillStyle='#0d2340';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,x,y+42,W-x-50,30,1);y+=74});
+  [['Téléphone',m.tel],['Adresse',m.adresse],['Kourel',ks],['N° de membre',m.id]].forEach(([a,b])=>{if(!b)return;c.fillStyle='#5f7f6c';c.font='700 18px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),x,y+8);c.fillStyle='#0f2a1a';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,x,y+42,W-x-50,30,1);y+=74});
   c.restore();montrer(cv,`badge-dmtl-${fichier(nomC(m))}.png`)}
 function texteReunion(r){return [`📢 *Réunion du ${GROUPE}*`,GROUPE_LONG,'',`📅 ${dLong(r.date)}${r.heure?' à '+r.heure.replace(':','h'):''}`,`📍 ${r.lieu}`,...(r.points?['','📝 *Ordre du jour* :',...r.points.split('\n').filter(Boolean).map(p=>'• '+p.trim())]:[]),'','Votre présence est vivement souhaitée. Jërëjëf !'].join('\n')}
 async function imageReunion(id){const r=S.reu.find(x=>x.id===id);if(!r)return;const cv=$('#cv'),W=1080,H=1350;cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d47a1');g.addColorStop(1,'#1e88e5');c.fillStyle=g;c.fillRect(0,0,W,H);
-  const lg=await charge('logo-rond.png');if(lg){c.beginPath();c.arc(W/2,190,128,0,7);c.fillStyle='#fff';c.fill();c.drawImage(lg,W/2-122,68,244,244)}
-  c.textAlign='center';c.fillStyle='#ffe14d';c.font='800 64px "Segoe UI",sans-serif';c.fillText(GROUPE,W/2,390);c.fillStyle='#fff';c.font='600 30px "Segoe UI",sans-serif';c.fillText(GROUPE_LONG.toUpperCase(),W/2,436);
-  c.fillStyle='#ffe14d';rr(c,W/2-230,480,460,92,46);c.fill();c.fillStyle='#0d2340';c.font='800 56px "Segoe UI",sans-serif';c.fillText('RÉUNION',W/2,546);
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b6b35');g.addColorStop(1,'#13914a');c.fillStyle=g;c.fillRect(0,0,W,H);
+  const lg=await charge('logo-hd.png');if(lg){c.beginPath();c.arc(W/2,190,128,0,7);c.fillStyle='#fff';c.fill();c.drawImage(lg,W/2-122,68,244,244)}
+  c.textAlign='center';c.fillStyle='#ffffff';c.font='800 64px "Segoe UI",sans-serif';c.fillText(GROUPE,W/2,390);c.fillStyle='#fff';c.font='600 30px "Segoe UI",sans-serif';c.fillText(GROUPE_LONG.toUpperCase(),W/2,436);
+  c.fillStyle='#ffffff';rr(c,W/2-230,480,460,92,46);c.fill();c.fillStyle='#0f2a1a';c.font='800 56px "Segoe UI",sans-serif';c.fillText('RÉUNION',W/2,546);
   c.fillStyle='#fff';c.font='700 46px "Segoe UI",sans-serif';const dl=dLong(r.date);c.fillText(dl.charAt(0).toUpperCase()+dl.slice(1),W/2,660);
   if(r.heure){c.font='800 62px "Segoe UI",sans-serif';c.fillText('à '+r.heure.replace(':','h'),W/2,740)}
   c.font='600 40px "Segoe UI",sans-serif';const ly=r.heure?820:760;const nl=wrap(c,'📍 '+r.lieu,W/2,ly,W-160,48,2);
   const P=(r.points||'').split('\n').map(s=>s.trim()).filter(Boolean);if(P.length){let y=ly+nl*48+40;c.fillStyle='rgba(255,255,255,.14)';rr(c,90,y,W-180,Math.min(H-y-70,70+P.length*52),26);c.fill();
-    c.fillStyle='#ffe14d';c.font='800 32px "Segoe UI",sans-serif';c.fillText('ORDRE DU JOUR',W/2,y+50);c.textAlign='left';c.fillStyle='#fff';c.font='500 32px "Segoe UI",sans-serif';y+=100;
+    c.fillStyle='#ffffff';c.font='800 32px "Segoe UI",sans-serif';c.fillText('ORDRE DU JOUR',W/2,y+50);c.textAlign='left';c.fillStyle='#fff';c.font='500 32px "Segoe UI",sans-serif';y+=100;
     for(const p of P){if(y>H-80)break;y+=wrap(c,'• '+p,130,y,W-260,40,2)*40+10}}
   c.textAlign='left';montrer(cv,`reunion-dmtl-${r.date}.png`,texteReunion(r))}
 
