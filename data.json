@@ -7,6 +7,14 @@
    "sass": 100000,
    "ordre": 1,
    "photo": false
+  },
+  {
+   "id": "M-02",
+   "prenom": "Cvv",
+   "nom": "Vb",
+   "sass": 50000,
+   "ordre": 2,
+   "photo": false
   }
  ],
  "vers": [
@@ -65,5 +73,5 @@
    "points": "Discussion sur les réunions"
   }
  ],
- "maj": "2026-12-29T17:05:11.258Z"
+ "maj": "2026-12-29T17:17:52.879Z"
 }
