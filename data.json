@@ -26,6 +26,15 @@
    "date": "2026-12-29",
    "recu": "DMTL-2026-01",
    "note": ""
+  },
+  {
+   "id": "V-02",
+   "membre": "M-02",
+   "montant": 15000,
+   "mode": "Wave",
+   "date": "2026-12-29",
+   "recu": "DMTL-2026-02",
+   "note": ""
   }
  ],
  "kourels": [
@@ -73,5 +82,5 @@
    "points": "Discussion sur les réunions"
   }
  ],
- "maj": "2026-12-29T17:17:52.879Z"
+ "maj": "2026-12-29T17:19:13.970Z"
 }
