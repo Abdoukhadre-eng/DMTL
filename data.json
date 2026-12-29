@@ -1,5 +1,14 @@
 {
- "membres": [],
+ "membres": [
+  {
+   "id": "M-01",
+   "prenom": "Abdoukhadre",
+   "nom": "boye",
+   "sass": 100000,
+   "ordre": 1,
+   "photo": false
+  }
+ ],
  "vers": [],
  "kourels": [
   {
@@ -28,7 +37,13 @@
    "nom": "Kourel 5"
   }
  ],
- "liens": [],
+ "liens": [
+  {
+   "id": "L-01",
+   "kourel": "K-01",
+   "membre": "M-01"
+  }
+ ],
  "bark": [],
  "dep": [],
  "reu": [
@@ -40,5 +55,5 @@
    "points": "Discussion sur les réunions"
   }
  ],
- "maj": "2026-12-29T16:32:38.392Z"
+ "maj": "2026-12-29T17:00:30.594Z"
 }
