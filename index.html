@@ -544,14 +544,17 @@ $('#btnCode').onclick=()=>{
     catch(e){err('Impossible : '+e.message)}}};
 $('#btnAdmin').onclick=()=>{if(S.write){sortir();toast('Déconnecté');return}
   dlg(`<div><div class="lab">Réservé au trésorier</div><h2>Connexion</h2></div><input id="lgPin" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="Code du trésorier">
-    ${GH?'':`<div class="box" style="border-top-color:var(--sun)"><div class="bb"><b>Clé GitHub de ce téléphone</b><small style="color:var(--muted)">À coller une seule fois sur chaque téléphone du trésorier. Elle permet d'enregistrer les changements. Ne la partagez jamais.</small><input id="lgKey" type="password" autocomplete="off" placeholder="github_pat_…"></div></div>`}
+    ${GH?'':`<div class="box" style="border-top-color:var(--sun)"><div class="bb"><b>Clé GitHub de ce téléphone</b><small style="color:var(--muted)">À coller une seule fois sur chaque téléphone du trésorier. Elle permet d'enregistrer les changements. Ne la partagez jamais.</small><input id="lgKey" type="password" autocomplete="off" placeholder="ghp_… ou github_pat_…"></div></div>`}
     <div class="lmsg" id="lgMsg" hidden></div><div class="acts"><button class="btn" type="button" id="lgNo">Annuler</button><button class="btn pri" type="button" id="lgOk">Se connecter</button></div>`);
   $('#lgNo').onclick=fermer;$('#lgPin').focus();const err=t=>{const x=$('#lgMsg');x.textContent=t;x.hidden=false};
   const go=async()=>{const c=$('#lgPin').value.trim();if(!c)return;
     if(lg.n>=8&&Date.now()-lg.t<600000)return err('Trop d\'essais : réessayez dans 10 minutes.');
     const key=$('#lgKey')?$('#lgKey').value.trim():'';const ancien=GH;
     try{if(key){GH=key;const r=await gh(`/repos/${PROPRIO}/${REPO}`);if(!r||!(r.permissions&&r.permissions.push))throw new Error('Cette clé ne peut pas écrire dans le projet '+REPO+'.');
-        const p2=await gh(`/repos/${PROPRIO}/${PRIVE}`);if(!p2)throw new Error('Le projet privé '+PRIVE+' est introuvable avec cette clé.')}
+        let p2=await gh(`/repos/${PROPRIO}/${PRIVE}`);
+        if(!p2){err('Première fois : je crée le projet privé…');await gh('/user/repos',{method:'POST',body:JSON.stringify({name:PRIVE,private:true,auto_init:true,description:'DMTL – téléphones, adresses et photos (privé)'})});
+          for(let i=0;i<10&&!p2;i++){await new Promise(r=>setTimeout(r,1500));p2=await gh(`/repos/${PROPRIO}/${PRIVE}`)}
+          if(!p2)throw new Error('Le projet privé n\'a pas pu être créé. Réessayez.')}}
       else if(!GH)return err('Collez la clé GitHub de ce téléphone.');
       await chargerDonnees();
       if(!(await codeOk(c))){lg.n++;lg.t=Date.now();GH=ancien;return err('Code incorrect.')}
