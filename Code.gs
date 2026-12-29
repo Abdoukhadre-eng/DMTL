@@ -7,14 +7,14 @@
  * Installation (une seule fois, avec votre compte Gmail) :
  *   1. Créer une feuille Google Sheets « DMTL ».
  *   2. Extensions > Apps Script : coller ce fichier dans Code.gs.
- *   3. Exécuter la fonction « installer » (autoriser l'accès). Code du trésorier : 7777
+ *   3. Exécuter la fonction « installer » (autoriser l'accès). Code du trésorier : 1111
  *      (pour le changer : menu DMTL > Définir ou changer le code).
  *   4. Déployer > Nouveau déploiement > Application Web :
  *      Exécuter en tant que : Moi · Qui a accès : Tout le monde.
  *      Copier le lien qui finit par /exec et l'envoyer pour l'application GitHub.
  */
 
-var CODE_DEPART = '7777';
+var CODE_DEPART = '1111';
 var DUREE_SESSION_JOURS = 30;
 var NB_KOURELS_DEPART = 5;
 var MODES = { wave: 'Wave', om: 'Orange Money', cash: 'Cash' };
@@ -103,7 +103,7 @@ function installer() {
   }
   codeDepart_();
   try {
-    SpreadsheetApp.getUi().alert('DMTL', 'Onglets prêts, avec les kourels 1 à 5. Code du trésorier : 7777.\n\nÉtape suivante : Déployer > Nouveau déploiement > Application Web (Exécuter en tant que : Moi · Accès : Tout le monde).', SpreadsheetApp.getUi().ButtonSet.OK);
+    SpreadsheetApp.getUi().alert('DMTL', 'Onglets prêts, avec les kourels 1 à 5. Code du trésorier : 1111.\n\nÉtape suivante : Déployer > Nouveau déploiement > Application Web (Exécuter en tant que : Moi · Accès : Tout le monde).', SpreadsheetApp.getUi().ButtonSet.OK);
   } catch (e) { }
 }
 function codeDepart_() {
