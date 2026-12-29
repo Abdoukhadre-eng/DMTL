@@ -171,7 +171,7 @@ textarea{min-height:80px;resize:vertical}
       <div class="bb">
         <form class="form" id="fBark" hidden>
           <input class="full" id="bDon" list="dlMem" placeholder="Donateur (membre ou autre personne)" maxlength="60" autocomplete="off">
-          <select id="bType"><option value="argent">💵 Argent</option><option value="materiel">📦 Matériel</option></select>
+          <select id="bType"><option value="argent">💵 Argent</option><option value="materiel">📦 Matériel</option><option value="autre">🎁 Autre</option></select>
           <input id="bMt" type="number" min="1" step="1" inputmode="numeric" placeholder="Montant (FCFA)">
           <input class="full" id="bDesc" placeholder="Description (ex. 2 sacs de riz, bâche…)" maxlength="120">
           <input id="bDate" type="date">
@@ -307,8 +307,8 @@ const OPS={
   retirerKourel:(id)=>['Kourel supprimé',(p)=>{p.liens=p.liens.filter(l=>l.kourel!==id);p.kourels=p.kourels.filter(k=>k.id!==id)}],
   ajouterAuKourel:(k,ids)=>['Ajout dans un kourel',(p)=>[].concat(ids||[]).forEach(m=>lier(p,k,String(m)))],
   retirerDuKourel:(k,m)=>['Retrait d\'un kourel',(p)=>{p.liens=p.liens.filter(l=>!(l.kourel===k&&l.membre===m))}],
-  ajouterBarkelou:(b)=>['Barkelou',(p)=>{const mat=b.type==='materiel',n=mt(b.montant);if(!mat&&!n)throw new Error('Indiquez le montant.');if(mat&&!tx(b.desc))throw new Error('Décrivez le matériel.');
-    p.bark.push({id:nouvelId(p.bark,'B'),date:dt(b.date),donateur:tx(b.donateur,60)||'Anonyme',type:mat?'Matériel':'Argent',montant:n,desc:tx(b.desc,120)})}],
+  ajouterBarkelou:(b)=>['Barkelou',(p)=>{const ty=b.type==='materiel'?'Matériel':b.type==='autre'?'Autre':'Argent',mat=ty!=='Argent',n=mt(b.montant);if(!mat&&!n)throw new Error('Indiquez le montant.');if(mat&&!tx(b.desc))throw new Error(ty==='Autre'?'Décrivez le don.':'Décrivez le matériel.');
+    p.bark.push({id:nouvelId(p.bark,'B'),date:dt(b.date),donateur:tx(b.donateur,60)||'Anonyme',type:ty,montant:n,desc:tx(b.desc,120)})}],
   supprimerBarkelou:(id)=>['Barkelou supprimé',(p)=>{p.bark=p.bark.filter(x=>x.id!==id)}],
   ajouterDepense:(motif,v)=>['Dépense',(p)=>{const n=mt(v);if(!tx(motif)||!n)throw new Error('Indiquez le motif et le montant.');p.dep.push({id:nouvelId(p.dep,'D'),date:today(),motif:tx(motif,80),montant:n})}],
   supprimerDepense:(id)=>['Dépense supprimée',(p)=>{p.dep=p.dep.filter(x=>x.id!==id)}],
@@ -336,7 +336,7 @@ const verse=id=>versDe(id).reduce((t,v)=>t+v.montant,0);
 const kourelsDe=id=>S.liens.filter(l=>l.membre===id).map(l=>S.kourels.find(k=>k.id===l.kourel)).filter(Boolean).sort((a,b)=>a.num-b.num);
 const membresDe=kid=>S.liens.filter(l=>l.kourel===kid).map(l=>S.membres.find(m=>m.id===l.membre)).filter(Boolean);
 function totaux(){const sass=S.membres.reduce((t,m)=>t+m.sass,0),v=S.vers.reduce((t,x)=>t+x.montant,0),
-  b=S.bark.filter(x=>x.type!=='Matériel').reduce((t,x)=>t+x.montant,0),d=S.dep.reduce((t,x)=>t+x.montant,0);
+  b=S.bark.filter(x=>x.type==='Argent').reduce((t,x)=>t+x.montant,0),d=S.dep.reduce((t,x)=>t+x.montant,0);
   const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);return {sass,v,b,d,reste,caisse:v+b-d}}
 const avatar=m=>`<span class="av">${m.photo&&PH[m.id]?`<img src="${PH[m.id]}" alt="">`:esc(ini(m))}</span>`;
 
@@ -352,7 +352,7 @@ function render(){
   $('#kCaisse').textContent=F(T.caisse);$('#kCaisseS').textContent=`${N(T.v)} sass + ${N(T.b)} Barkelou − ${N(T.d)} dépenses`;
   $('#kVerse').textContent=F(T.v);$('#kBar').style.width=T.sass?Math.min(100,100*T.v/T.sass)+'%':'0';$('#kVerseS').textContent=T.sass?`sur ${F(T.sass)} attendus`:'aucun sass fixé';
   $('#kReste').textContent=F(T.reste);const aj=S.membres.filter(m=>m.sass&&verse(m.id)>=m.sass).length;$('#kResteS').textContent=`${aj} / ${S.membres.length} à jour`;
-  $('#kBark').textContent=F(T.b);const nmat=S.bark.filter(x=>x.type==='Matériel').length;$('#kBarkS').textContent=`${S.bark.length} don${S.bark.length>1?'s':''}${nmat?` dont ${nmat} en matériel`:''}`;
+  $('#kBark').textContent=F(T.b);const nmat=S.bark.filter(x=>x.type==='Matériel').length,naut=S.bark.filter(x=>x.type==='Autre').length;$('#kBarkS').textContent=`${S.bark.length} don${S.bark.length>1?'s':''}${nmat||naut?' dont '+[nmat?nmat+' en matériel':'',naut?naut+' autre'+(naut>1?'s':''):''].filter(Boolean).join(' et '):''}`;
   $('#kMem').textContent=S.membres.length;$('#kMemS').textContent=`${S.kourels.length} kourels`;
   const nx=S.reu.filter(r=>r.date>=today()).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure))[0];
   $('#nextReu').hidden=!nx;if(nx)$('#nextReu').innerHTML=`<span class="lab">Prochaine réunion</span><div style="font-weight:700;font-size:16px">${esc(dLong(nx.date))}${nx.heure?' à '+esc(nx.heure.replace(':','h')):''}</div><div>📍 ${esc(nx.lieu)}</div>`;
@@ -386,9 +386,9 @@ function renderKourels(){
     save(api('retirerKourel',b.dataset.kdel),'Kourel supprimé')});
 }
 const kOpen=new Set();
-function renderBark(){const t=S.bark.filter(x=>x.type!=='Matériel').reduce((a,x)=>a+x.montant,0);$('#barkTot').textContent=t?F(t):'';
+function renderBark(){const t=S.bark.filter(x=>x.type==='Argent').reduce((a,x)=>a+x.montant,0);$('#barkTot').textContent=t?F(t):'';
   const B=S.bark.slice().sort((a,b)=>b.date.localeCompare(a.date));
-  $('#barkList').innerHTML=B.length?B.map(b=>`<div class="row"><span class="av" style="background:var(--sun-soft)">${b.type==='Matériel'?'📦':'💵'}</span><div class="g"><b>${esc(b.donateur)}</b><small>${fd(b.date)}${b.desc?' · '+esc(b.desc):''}</small></div><div class="r num">${b.type==='Matériel'?'<span class="chip sun">Matériel</span>':N(b.montant)+' F'}</div>
+  $('#barkList').innerHTML=B.length?B.map(b=>`<div class="row"><span class="av" style="background:var(--sun-soft)">${b.type==='Matériel'?'📦':b.type==='Autre'?'🎁':'💵'}</span><div class="g"><b>${esc(b.donateur)}</b><small>${fd(b.date)}${b.desc?' · '+esc(b.desc):''}</small></div><div class="r num">${b.type!=='Argent'?`<span class="chip sun">${esc(b.type)}</span>`:N(b.montant)+' F'}</div>
     <button class="btn sm" type="button" data-brc="${esc(b.id)}">Reçu</button>${S.write?`<button class="btn link" type="button" data-bd="${esc(b.id)}">Supprimer</button>`:''}</div>`).join(''):'<div class="empty">Aucun Barkelou pour l\'instant.</div>';
   $$('#barkList [data-brc]').forEach(x=>x.onclick=()=>recuBark(x.dataset.brc));
   confirmer('#barkList [data-bd]','bd','supprimerBarkelou','Barkelou supprimé');
@@ -514,9 +514,9 @@ async function recu(o){const cv=$('#cv'),W=720,H=900;cv.width=W;cv.height=H;cons
 async function recuVers(id){const v=S.vers.find(x=>x.id===id),m=v&&S.membres.find(x=>x.id===v.membre);if(!v||!m)return;const r=Math.max(0,m.sass-verse(m.id));
   const cv=await recu({titre:'REÇU DE SASS · N° '+v.recu,lignes:[['Reçu de',nomC(m)],['Mode de paiement',MD(v).l,MD(v).hex],['Date du versement',fd(v.date)],['Sass : versé / total',`${N(verse(m.id))} / ${N(m.sass)} FCFA${r?' · reste '+N(r)+' F':' · à jour ✓'}`]],mtLab:'MONTANT VERSÉ',mt:F(v.montant),tampon:'PAYÉ'});
   montrer(cv,`recu-dmtl-${fichier(nomC(m))}-${v.recu}.png`,[`🧾 *REÇU DE SASS — ${GROUPE}*`,`N° ${v.recu}`,'',`👤 ${nomC(m)}`,`💰 Montant : ${F(v.montant)}`,`💳 ${MD(v).l} · le ${fd(v.date)}`,`📊 Versé : ${F(verse(m.id))} / ${F(m.sass)}${r?` (reste ${F(r)})`:' ✅ à jour'}`,'','Jërëjëf !'].join('\n'))}
-async function recuBark(id){const b=S.bark.find(x=>x.id===id);if(!b)return;const mat=b.type==='Matériel';
-  const cv=await recu({titre:'BARKELOU',lignes:[['Donateur',b.donateur],['Type',mat?'Matériel':'Argent'],['Date',fd(b.date)],['Description',b.desc||'—']],mtLab:mat?'DON EN MATÉRIEL':'MONTANT',mt:mat?(b.desc||'Matériel').slice(0,22):F(b.montant),tampon:'MERCI',pied1:'Jërëjëf pour votre Barkelou ! Qu\'Allah agrée.'});
-  montrer(cv,`barkelou-dmtl-${fichier(b.donateur)}-${b.date}.png`,[`🎁 *BARKELOU — ${GROUPE}*`,'',`👤 ${b.donateur}`,mat?`📦 ${b.desc}`:`💰 ${F(b.montant)}${b.desc?' — '+b.desc:''}`,`🗓️ ${fd(b.date)}`,'','Jërëjëf ! Qu\'Allah agrée.'].join('\n'))}
+async function recuBark(id){const b=S.bark.find(x=>x.id===id);if(!b)return;const mat=b.type!=='Argent';
+  const cv=await recu({titre:'BARKELOU',lignes:[['Donateur',b.donateur],['Type',b.type],['Date',fd(b.date)],['Description',b.desc||'—']],mtLab:b.type==='Autre'?'DON':mat?'DON EN MATÉRIEL':'MONTANT',mt:mat?(b.desc||b.type).slice(0,22):F(b.montant),tampon:'MERCI',pied1:'Jërëjëf pour votre Barkelou ! Qu\'Allah agrée.'});
+  montrer(cv,`barkelou-dmtl-${fichier(b.donateur)}-${b.date}.png`,[`🎁 *BARKELOU — ${GROUPE}*`,'',`👤 ${b.donateur}`,mat?`${b.type==='Autre'?'🎁':'📦'} ${b.desc}`:`💰 ${F(b.montant)}${b.desc?' — '+b.desc:''}`,`🗓️ ${fd(b.date)}`,'','Jërëjëf ! Qu\'Allah agrée.'].join('\n'))}
 async function badge(m){await chargerPhoto(m);const cv=$('#cv'),W=1012,H=638;cv.width=W;cv.height=H;const c=cv.getContext('2d');
   c.save();rr(c,0,0,W,H,36);c.clip();c.fillStyle='#fff';c.fillRect(0,0,W,H);await entete(c,W,190,'CARTE DE MEMBRE');
   c.fillStyle='#ffffff';c.fillRect(0,H-46,W,46);c.fillStyle='#0f2a1a';c.font='700 20px "Segoe UI",sans-serif';c.textAlign='center';c.fillText('Wave / Orange Money : '+NUMERO,W/2,H-16);c.textAlign='left';
@@ -557,9 +557,9 @@ $('#addMem').onclick=formMembre;
 $('#addKourel').onclick=()=>{const n=Math.max(0,...S.kourels.map(k=>k.num))+1;save(api('ajouterKourel','Kourel '+n),'Kourel '+n+' ajouté')};
 $('#bDate').value=today();
 $('#fBark').onsubmit=e=>{e.preventDefault();const b={donateur:$('#bDon').value.trim(),type:$('#bType').value,montant:Math.round(+$('#bMt').value)||0,desc:$('#bDesc').value.trim(),date:$('#bDate').value};
-  if(b.type==='argent'&&!b.montant){$('#bMt').focus();return}if(b.type==='materiel'&&!b.desc){$('#bDesc').focus();return}
+  if(b.type==='argent'&&!b.montant){$('#bMt').focus();return}if(b.type!=='argent'&&!b.desc){$('#bDesc').focus();return}
   save(api('ajouterBarkelou',b),'Barkelou ajouté').then(ok=>{if(ok){$('#bDon').value='';$('#bMt').value='';$('#bDesc').value=''}})};
-$('#bType').onchange=()=>{$('#bMt').placeholder=$('#bType').value==='argent'?'Montant (FCFA)':'Valeur (facultatif)'};
+$('#bType').onchange=()=>{const t=$('#bType').value;$('#bMt').placeholder=t==='argent'?'Montant (FCFA)':'Valeur (facultatif)';$('#bDesc').placeholder=t==='autre'?'Décrivez le don (ex. repas, transport, main-d\'œuvre…)':'Description (ex. 2 sacs de riz, bâche…)'};
 $('#fReu').onsubmit=e=>{e.preventDefault();const r={date:$('#rDate').value,heure:$('#rHeure').value,lieu:$('#rLieu').value.trim(),points:$('#rPts').value.trim()};if(!r.date||!r.lieu)return;
   save(api('ajouterReunion',r),'Réunion ajoutée').then(ok=>{if(ok)['#rDate','#rHeure','#rLieu','#rPts'].forEach(s=>$(s).value='')})};
 $('#fDep').onsubmit=e=>{e.preventDefault();const m=$('#dMotif').value.trim(),v=Math.round(+$('#dMt').value);if(!m||!(v>0))return;save(api('ajouterDepense',m,v),'Dépense ajoutée').then(ok=>{if(ok){$('#dMotif').value='';$('#dMt').value=''}})};
