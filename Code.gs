@@ -51,6 +51,7 @@ function appel_(fn, a) {
     case 'connexion': return connexion(a[0]);
     case 'verifier': return verifier(t);
     case 'deconnexion': return deconnexion(t);
+    case 'changerCode': return changerCode(t, a[1], a[2]);
     case 'getPhoto': exiger_(t); return photo_(a[1]);
     case 'ajouterMembre': return ajouterMembre(t, a[1]);
     case 'modifierMembre': return modifierMembre(t, a[1], a[2]);
@@ -114,10 +115,10 @@ function codeDepart_() {
 }
 function definirCode() {
   var ui = SpreadsheetApp.getUi();
-  var r = ui.prompt('Code du trésorier', 'Choisissez un code de 4 à 8 chiffres.', ui.ButtonSet.OK_CANCEL);
+  var r = ui.prompt('Code du trésorier', 'Choisissez un code de 4 chiffres.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   var c = String(r.getResponseText()).replace(/\D/g, '');
-  if (c.length < 4 || c.length > 8) { ui.alert('Le code doit avoir 4 à 8 chiffres. Rien n\'a été changé.'); return; }
+  if (c.length !== 4) { ui.alert('Le code doit avoir exactement 4 chiffres. Rien n\'a été changé.'); return; }
   var sel = Utilities.getUuid();
   PropertiesService.getScriptProperties().setProperties({ CODE_SEL: sel, CODE_HASH: empreinte_(sel, c) });
   fermerSessions_(true);
@@ -224,6 +225,20 @@ function deconnexion(jeton) {
 function fermerSessions_(tout) {
   var p = PropertiesService.getScriptProperties(), all = p.getProperties(), now = Date.now();
   Object.keys(all).forEach(function (k) { if (k.indexOf('S_') === 0 && (tout || Number(all[k]) < now)) p.deleteProperty(k); });
+}
+// Le trésorier change lui-même son code (4 chiffres) depuis l'application
+function changerCode(jeton, ancien, nouveau) {
+  exiger_(jeton);
+  var p = PropertiesService.getScriptProperties();
+  if (empreinte_(p.getProperty('CODE_SEL'), String(ancien || '').replace(/\D/g, '')) !== p.getProperty('CODE_HASH')) { Utilities.sleep(800); throw new Error('ANCIEN'); }
+  nouveau = String(nouveau || '');
+  if (!/^\d{4}$/.test(nouveau)) throw new Error('Le nouveau code doit avoir exactement 4 chiffres.');
+  var sel = Utilities.getUuid();
+  p.setProperties({ CODE_SEL: sel, CODE_HASH: empreinte_(sel, nouveau) });
+  fermerSessions_(true); // les autres téléphones devront se reconnecter avec le nouveau code
+  var nj = Utilities.getUuid().replace(/-/g, '');
+  p.setProperty('S_' + nj, String(Date.now() + DUREE_SESSION_JOURS * 86400000));
+  return nj;
 }
 function exiger_(jeton) { if (!verifier(jeton)) throw new Error('SESSION'); }
 function ecrire_(jeton, fn) {

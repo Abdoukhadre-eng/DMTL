@@ -96,7 +96,7 @@ textarea{min-height:80px;resize:vertical}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span class="who" id="mode">👁 Consultation</span><button class="btn sm" type="button" id="btnAdmin">Connexion trésorier</button></div>
+  <div class="top"><span class="who" id="mode">👁 Consultation</span><div style="display:flex;gap:6px"><button class="btn sm" type="button" id="btnCode" hidden>🔑 Changer le code</button><button class="btn sm" type="button" id="btnAdmin">Connexion trésorier</button></div></div>
   <div class="status" id="status" hidden></div>
 
   <!-- ACCUEIL -->
@@ -255,7 +255,7 @@ const avatar=m=>`<span class="av">${m.photo&&PH[m.id]?`<img src="${PH[m.id]}" al
 // ---------- rendu ----------
 function render(){
   $('#mode').textContent=S.write?'✏️ Trésorier connecté':'👁 Consultation';
-  $('#btnAdmin').textContent=S.write?'Se déconnecter':'Connexion trésorier';
+  $('#btnAdmin').textContent=S.write?'Se déconnecter':'Connexion trésorier';$('#btnCode').hidden=!S.write;
   $$('[data-page]').forEach(p=>p.hidden=p.dataset.page!==S.tab);
   $$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));
   ['#addMem','#addKourel','#fBark','#fReu','#fDep'].forEach(s=>$(s).hidden=!S.write);
@@ -468,6 +468,18 @@ $('#bType').onchange=()=>{$('#bMt').placeholder=$('#bType').value==='argent'?'Mo
 $('#fReu').onsubmit=e=>{e.preventDefault();const r={date:$('#rDate').value,heure:$('#rHeure').value,lieu:$('#rLieu').value.trim(),points:$('#rPts').value.trim()};if(!r.date||!r.lieu)return;
   save(api('ajouterReunion',r),'Réunion ajoutée').then(ok=>{if(ok)['#rDate','#rHeure','#rLieu','#rPts'].forEach(s=>$(s).value='')})};
 $('#fDep').onsubmit=e=>{e.preventDefault();const m=$('#dMotif').value.trim(),v=Math.round(+$('#dMt').value);if(!m||!(v>0))return;save(api('ajouterDepense',m,v),'Dépense ajoutée').then(ok=>{if(ok){$('#dMotif').value='';$('#dMt').value=''}})};
+$('#btnCode').onclick=()=>{
+  dlg(`<div><div class="lab">Réservé au trésorier</div><h2>Changer le code</h2></div>
+    <label class="lab" for="cA">Code actuel</label><input id="cA" class="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <label class="lab" for="cN">Nouveau code (4 chiffres)</label><input id="cN" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    <label class="lab" for="cC">Confirmer le nouveau code</label><input id="cC" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    <div class="lmsg" id="cMsg" hidden></div>
+    <div class="acts"><button class="btn" type="button" id="cNo">Annuler</button><button class="btn pri" type="button" id="cOk">Enregistrer le nouveau code</button></div>`);
+  $('#cA').focus();$('#cNo').onclick=fermer;const err=t=>{const x=$('#cMsg');x.textContent=t;x.hidden=false};
+  $('#cOk').onclick=async()=>{const a=$('#cA').value.trim(),n=$('#cN').value.trim(),c=$('#cC').value.trim();
+    if(!a)return err('Tapez le code actuel.');if(!/^\d{4}$/.test(n))return err('Le nouveau code doit avoir exactement 4 chiffres.');if(n!==c)return err('Les deux nouveaux codes ne sont pas pareils.');
+    try{const t=await gs('changerCode',TOKEN,a,n);TOKEN=t;try{localStorage.setItem('dmtl_tok',t)}catch(_){}fermer();toast('Nouveau code enregistré ✅')}
+    catch(e){err(/ANCIEN/.test(e.message)?'Le code actuel est incorrect.':/SESSION/.test(e.message)?'Session expirée : reconnectez-vous.':e.message)}}};
 $('#btnAdmin').onclick=()=>{if(S.write){gs('deconnexion',TOKEN).catch(()=>{});sortir();toast('Déconnecté');return}
   dlg(`<div><div class="lab">Réservé au trésorier</div><h2>Connexion</h2></div><input id="lgPin" class="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" aria-label="Code du trésorier"><div class="lmsg" id="lgMsg" hidden></div><div class="acts"><button class="btn" type="button" id="lgNo">Annuler</button><button class="btn pri" type="button" id="lgOk">Se connecter</button></div>`);
   $('#lgNo').onclick=fermer;$('#lgPin').focus();const go=async()=>{const c=$('#lgPin').value.trim();if(!c)return;
