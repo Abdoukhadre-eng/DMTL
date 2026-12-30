@@ -277,8 +277,8 @@ const verse=id=>versDe(id).reduce((t,v)=>t+v.montant,0);
 const kourelsDe=id=>S.liens.filter(l=>l.membre===id).map(l=>S.kourels.find(k=>k.id===l.kourel)).filter(Boolean).sort((a,b)=>a.num-b.num);
 const membresDe=kid=>S.liens.filter(l=>l.kourel===kid).map(l=>S.membres.find(m=>m.id===l.membre)).filter(Boolean);
 function totaux(){const sass=S.membres.reduce((t,m)=>t+m.sass,0),v=S.vers.reduce((t,x)=>t+x.montant,0),
-  b=S.bark.filter(x=>x.type==='Argent').reduce((t,x)=>t+x.montant,0),d=S.dep.reduce((t,x)=>t+x.montant,0);
-  const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);return {sass,v,b,d,reste,caisse:v+b-d}}
+  b=S.bark.reduce((t,x)=>t+(x.montant||0),0),bc=S.bark.filter(x=>x.type!=='Matériel').reduce((t,x)=>t+(x.montant||0),0),d=S.dep.reduce((t,x)=>t+x.montant,0);
+  const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);return {sass,v,b,bc,d,reste,caisse:v+bc-d}}
 const avatar=m=>`<span class="av">${m.photo&&PH[m.id]?`<img src="${PH[m.id]}" alt="">`:esc(ini(m))}</span>`;
 
 // ---------- rendu ----------
@@ -327,9 +327,9 @@ function renderKourels(){
     save(api('retirerKourel',b.dataset.kdel),'Kourel supprimé')});
 }
 const kOpen=new Set();
-function renderBark(){const t=S.bark.filter(x=>x.type==='Argent').reduce((a,x)=>a+x.montant,0);$('#barkTot').textContent=t?F(t):'';
+function renderBark(){const t=S.bark.reduce((a,x)=>a+(x.montant||0),0);$('#barkTot').textContent=t?F(t):'';
   const B=S.bark.slice().sort((a,b)=>b.date.localeCompare(a.date));
-  $('#barkList').innerHTML=B.length?B.map(b=>`<div class="row"><span class="av" style="background:var(--sun-soft)">${b.type==='Matériel'?'📦':b.type==='Autre'?'🎁':'💵'}</span><div class="g"><b>${esc(b.donateur)}</b><small>${fd(b.date)}${b.desc?' · '+esc(b.desc):''}</small></div><div class="r num">${b.type!=='Argent'?`<span class="chip sun">${esc(b.type)}</span>`:N(b.montant)+' F'}</div>
+  $('#barkList').innerHTML=B.length?B.map(b=>`<div class="row"><span class="av" style="background:var(--sun-soft)">${b.type==='Matériel'?'📦':b.type==='Autre'?'🎁':'💵'}</span><div class="g"><b>${esc(b.donateur)}</b><small>${fd(b.date)}${b.desc?' · '+esc(b.desc):''}</small></div><div class="r num">${(b.montant?N(b.montant)+' F':'')+(b.type!=='Argent'?`${b.montant?'<br>':''}<span class="chip sun">${esc(b.type)}</span>`:'')}</div>
     <button class="btn sm" type="button" data-brc="${esc(b.id)}">Reçu</button>${S.write?`<button class="btn link" type="button" data-bd="${esc(b.id)}">Supprimer</button>`:''}</div>`).join(''):'<div class="empty">Aucun Barkelou pour l\'instant.</div>';
   $$('#barkList [data-brc]').forEach(x=>x.onclick=()=>recuBark(x.dataset.brc));
   confirmer('#barkList [data-bd]','bd','supprimerBarkelou','Barkelou supprimé');
@@ -344,7 +344,7 @@ function renderReu(){const t=today(),R=S.reu.slice().sort((a,b)=>(a.date+a.heure
   confirmer('#reuList [data-rd]','rd','supprimerReunion','Réunion supprimée');
 }
 function renderCaisse(){const T=totaux();
-  $('#caisseStats').innerHTML=`<div><span class="lab">Entrées</span><b>${N(T.v+T.b)} F</b></div><div><span class="lab">Dépenses</span><b>${N(T.d)} F</b></div><div><span class="lab">Caisse</span><b>${N(T.caisse)} F</b></div>`;
+  $('#caisseStats').innerHTML=`<div><span class="lab">Entrées</span><b>${N(T.v+T.bc)} F</b></div><div><span class="lab">Dépenses</span><b>${N(T.d)} F</b></div><div><span class="lab">Caisse</span><b>${N(T.caisse)} F</b></div>`;
   const D=S.dep.slice().sort((a,b)=>b.date.localeCompare(a.date));
   $('#depList').innerHTML=D.length?D.map(d=>`<div class="row"><div class="g"><b>${esc(d.motif)}</b><small>${fd(d.date)}</small></div><span class="num">${N(d.montant)} F</span>${S.write?`<button class="btn link" type="button" data-dd="${esc(d.id)}">Supprimer</button>`:''}</div>`).join(''):'<div class="empty">Aucune dépense.</div>';
   confirmer('#depList [data-dd]','dd','supprimerDepense','Dépense supprimée');
