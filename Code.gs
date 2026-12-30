@@ -87,7 +87,17 @@ const tx=(v,n)=>String(v==null?'':v).trim().replace(/\s+/g,' ').slice(0,n||120);
 const dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&v<=today()?v:today();
 const lier=(p,k,m)=>{if(p.kourels.some(x=>x.id===k)&&!p.liens.some(l=>l.kourel===k&&l.membre===m))p.liens.push({id:nouvelId(p.liens,'L'),kourel:k,membre:m})};
 const MODEL={wave:'Wave',om:'Orange Money',cash:'Cash'};
+const anneeDe=p=>p.annee||String((p.vers.map(x=>x.date).sort()[0]||today()).slice(0,4));
+const somme=(L,f)=>L.reduce((t,x)=>t+(f?f(x):x.montant||0),0);
 const OPS={
+  nouvelleAnnee:(nom,garder)=>['Nouvelle année',(p)=>{const ancien=anneeDe(p),n=tx(nom,20);
+    if(!n)throw new Error('Indiquez le nom de la nouvelle année.');if(n===ancien)throw new Error('Choisissez un autre nom que '+ancien+'.');
+    const vm=id=>somme(p.vers.filter(x=>x.membre===id)),sv=somme(p.vers),b=somme(p.bark),bc=somme(p.bark.filter(x=>x.type!=='Matériel')),d=somme(p.dep),rep=p.report||0,caisse=rep+sv+bc-d;
+    ecrireJ('archive-'+ancien.replace(/[^\w-]/g,'_')+'-'+Date.now()+'.json',{annee:ancien,membres:p.membres,vers:p.vers,bark:p.bark,dep:p.dep,report:rep});
+    p.archives=(p.archives||[]).concat([{annee:ancien,fin:today(),sass:somme(p.membres,m=>m.sass||0),verse:sv,bark:b,dep:d,report:rep,caisse,
+      membres:p.membres.map(m=>({nom:(m.prenom+' '+m.nom).trim(),sass:m.sass||0,verse:vm(m.id)}))}]);
+    p.vers=[];p.bark=[];p.dep=[];p.report=caisse;p.annee=n;if(!garder)p.membres.forEach(m=>m.sass=0)}],
+  definirObjectif:(montant)=>['Objectif du Magal',(p)=>{p.objectif=Math.max(0,Math.round(Number(montant))||0)}],
   ajouterMembre:(m)=>['Ajout de '+tx(m.prenom+' '+m.nom,60),(p,v)=>{const pre=tx(m.prenom,40),nom=tx(m.nom,40),plein=(pre+' '+nom).toLowerCase();
     if(p.membres.some(x=>(x.prenom+' '+x.nom).toLowerCase()===plein))throw new Error(pre+' '+nom+' est déjà dans la liste.');
     const id=nouvelId(p.membres,'M');p.membres.push({id,prenom:pre,nom,sass:mt(m.sass),ordre:Math.max(0,...p.membres.map(x=>x.ordre||0))+1,photo:false});

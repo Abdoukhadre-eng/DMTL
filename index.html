@@ -56,6 +56,10 @@ textarea{min-height:80px;resize:vertical}
 .magal .now{font-size:14px;margin:0 0 10px;color:var(--ink2)}.magal .now b{font-variant-numeric:tabular-nums;color:var(--accent);font-size:16px}
 .magal .jours{display:inline-flex;align-items:baseline;gap:8px;background:linear-gradient(180deg,var(--g2),var(--g1));color:#fff;border-radius:16px;padding:10px 26px}
 .magal .jours b{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.magal .jours span{font-size:18px;font-weight:700}
+.magal .obj{margin-top:12px;text-align:left}.magal .obj:empty{display:none}
+.magal .obj .l{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:5px}.magal .obj .l b{color:var(--accent)}
+.magal .obj .bar{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}.magal .obj .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--g3),var(--g1));border-radius:99px}
+.magal .obj .btn{margin-top:8px;width:100%}
 .magal .fin2{font-size:20px;font-weight:900;color:var(--accent);padding:6px 0}
 .fin{border-radius:22px;background:var(--panel);border:2px solid var(--accent);padding:16px 16px 14px;text-align:center}
 .fin .t{font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
@@ -140,6 +144,7 @@ textarea{min-height:80px;resize:vertical}
         <div class="t">🕌 Grand Magal de Touba 2027</div>
         <div class="d">18 Safar 1449 · vendredi 23 juillet 2027 <small>(date prévue)</small></div>
         <div class="jours" id="cd"><b id="cdJ">–</b><span>jours</span></div>
+        <div class="obj" id="obj"></div>
       </div>
       <div class="fin">
         <div class="t">Pour vos sass et Barkelou</div>
@@ -229,6 +234,17 @@ textarea{min-height:80px;resize:vertical}
         <div id="depList"></div>
       </div>
     </div>
+    <div class="box" id="boxRappel" style="border-top-color:var(--warn,#d97706)" hidden>
+      <div class="bh"><h2>📲 Rappels du sass</h2></div>
+      <div class="bb"><small style="color:var(--muted)">Les membres qui n'ont pas fini leur sass. Un clic prépare le message WhatsApp.</small><div id="rapList"></div></div>
+    </div>
+    <div class="box" style="border-top-color:var(--accent)">
+      <div class="bh"><h2>Année du sass : <span id="anCour"></span></h2></div>
+      <div class="bb">
+        <div class="acts" id="anActs" hidden style="justify-content:flex-start"><button class="btn" type="button" id="btnXls">📥 Télécharger en Excel</button><button class="btn" type="button" id="btnAn">🔄 Nouvelle année</button></div>
+        <div class="lab">Années passées</div><div id="arcList"></div>
+      </div>
+    </div>
   </section>
 
   <div class="foot">Conçu et développé par Abdoukhadre Boye</div>
@@ -268,7 +284,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const nomC=m=>(m.prenom+' '+m.nom).trim();
 const ini=m=>((m.prenom||'')[0]||'').toUpperCase()+((m.nom||'')[0]||'').toUpperCase();
 const MD=v=>v.mode==='Orange Money'?MODES.om:v.mode==='Cash'?MODES.cash:MODES.wave;
-const S={membres:[],vers:[],kourels:[],liens:[],bark:[],dep:[],reu:[],write:false,loaded:false,tab:'accueil'};
+const S={membres:[],vers:[],kourels:[],liens:[],bark:[],dep:[],reu:[],annee:'',report:0,objectif:0,archives:[],write:false,loaded:false,tab:'accueil'};
 const PH={};const API_OK=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API);
 let TOKEN='';try{TOKEN=localStorage.getItem('dmtl_tok')||'';localStorage.removeItem('dmtl_gh');localStorage.removeItem('dmtl_ok')}catch(_){}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2800)}
@@ -278,13 +294,14 @@ async function gs(fn,...args){if(!API_OK)throw new Error('LIEN');
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Erreur');return j.data}
 async function chargerDonnees(){if(API_OK)return gs('getData',TOKEN);const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():vide()}
-function appliquer(d,cache){if(!d)return;['membres','vers','kourels','liens','bark','dep','reu'].forEach(k=>S[k]=d[k]||[]);S.loaded=true;
+function appliquer(d,cache){if(!d)return;['membres','vers','kourels','liens','bark','dep','reu','archives'].forEach(k=>S[k]=d[k]||[]);S.annee=d.annee||'';S.report=d.report||0;S.objectif=d.objectif||0;S.loaded=true;
   if(!cache){try{localStorage.setItem('dmtl_data',JSON.stringify(Object.assign({},d,{membres:d.membres.map(m=>Object.assign({},m,{tel:'',adresse:''}))})))}catch(_){}}
   render()}
 const api=(fn,...a)=>gs('op',TOKEN,fn,a).then(appliquer);
 function sortir(){const t=TOKEN;S.write=false;TOKEN='';try{localStorage.removeItem('dmtl_tok')}catch(_){}if(t&&API_OK)gs('deconnexion',t).catch(()=>{});S.membres.forEach(m=>{m.tel='';m.adresse=''});render()}
 async function save(p,ok){try{await p;if(ok)toast(ok);return true}catch(e){
   if(/SESSION/.test(e.message)){sortir();status('Session terminée : reconnectez-vous avec le code.')}
+  else if(/Action inconnue/.test(e.message))status('Pour cette option, il faut d\'abord mettre à jour le script Google.');
   else status('Enregistrement impossible ('+e.message+'). Réessayez.');return false}}
 
 // ---------- calculs ----------
@@ -294,7 +311,8 @@ const kourelsDe=id=>S.liens.filter(l=>l.membre===id).map(l=>S.kourels.find(k=>k.
 const membresDe=kid=>S.liens.filter(l=>l.kourel===kid).map(l=>S.membres.find(m=>m.id===l.membre)).filter(Boolean);
 function totaux(){const sass=S.membres.reduce((t,m)=>t+m.sass,0),v=S.vers.reduce((t,x)=>t+x.montant,0),
   b=S.bark.reduce((t,x)=>t+(x.montant||0),0),bc=S.bark.filter(x=>x.type!=='Matériel').reduce((t,x)=>t+(x.montant||0),0),d=S.dep.reduce((t,x)=>t+x.montant,0);
-  const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);return {sass,v,b,bc,d,reste,caisse:v+bc-d}}
+  const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);return {sass,v,b,bc,d,reste,report:S.report||0,caisse:(S.report||0)+v+bc-d}}
+const anneeCour=()=>S.annee||String((S.vers.map(x=>x.date).sort()[0]||today()).slice(0,4));
 const avatar=m=>`<span class="av">${m.photo&&PH[m.id]?`<img src="${PH[m.id]}" alt="">`:esc(ini(m))}</span>`;
 
 // ---------- rendu ----------
@@ -307,6 +325,10 @@ function render(){
   $('#dlMem').innerHTML=S.membres.map(m=>`<option value="${esc(nomC(m))}">`).join('');
   const T=totaux();
   $('#kCaisse').textContent=F(T.caisse);
+  {const o=S.objectif||0,pc=o?Math.min(100,Math.round(100*Math.max(0,T.caisse)/o)):0;
+   $('#obj').innerHTML=(o?`<div class="l"><span>🎯 Objectif pour le Magal : <b>${F(o)}</b></span><span><b>${pc} %</b></span></div><div class="bar"><i style="width:${pc}%"></i></div><div class="l" style="margin-top:5px"><span>Déjà réuni : <b>${F(Math.max(0,T.caisse))}</b></span><span>${T.caisse<o?'Reste '+F(o-Math.max(0,T.caisse)):'✅ Atteint'}</span></div>`:'')+(S.write?`<button class="btn sm" type="button" id="objBtn">🎯 ${o?'Changer':'Fixer'} l'objectif du Magal</button>`:'');
+   if($('#objBtn'))$('#objBtn').onclick=fixerObjectif}
+  {const l=$('#kVerse').parentElement.querySelector('.lab');if(l)l.textContent='Sass versé '+anneeCour()}
   $('#kVerse').textContent=F(T.v);$('#kBar').style.width=T.sass?Math.min(100,100*T.v/T.sass)+'%':'0';$('#kVerseS').textContent=T.sass?`sur ${F(T.sass)} attendus`:'aucun sass fixé';
   $('#kReste').textContent=F(T.reste);const aj=S.membres.filter(m=>m.sass&&verse(m.id)>=m.sass).length;$('#kResteS').textContent=`${aj} / ${S.membres.length} à jour`;
   $('#kBark').textContent=F(T.b);const nmat=S.bark.filter(x=>x.type==='Matériel').length,naut=S.bark.filter(x=>x.type==='Autre').length;$('#kBarkS').textContent=`${S.bark.length} don${S.bark.length>1?'s':''}${nmat||naut?' dont '+[nmat?nmat+' en matériel':'',naut?naut+' autre'+(naut>1?'s':''):''].filter(Boolean).join(' et '):''}`;
@@ -360,7 +382,14 @@ function renderReu(){const t=today(),R=S.reu.slice().sort((a,b)=>(a.date+a.heure
   confirmer('#reuList [data-rd]','rd','supprimerReunion','Réunion supprimée');
 }
 function renderCaisse(){const T=totaux();
-  $('#caisseStats').innerHTML=`<div><span class="lab">Entrées</span><b>${N(T.v+T.bc)} F</b></div><div><span class="lab">Dépenses</span><b>${N(T.d)} F</b></div><div><span class="lab">Caisse</span><b>${N(T.caisse)} F</b></div>`;
+  $('#anCour').textContent=anneeCour();$('#anActs').hidden=!S.write;
+  const late=S.membres.filter(m=>m.sass>verse(m.id)).sort((a,b)=>(b.sass-verse(b.id))-(a.sass-verse(a.id)));
+  $('#boxRappel').hidden=!S.write||!late.length;
+  $('#rapList').innerHTML=late.map(m=>`<div class="row"><div class="g"><b>${esc(nomC(m))}</b><small>reste ${N(m.sass-verse(m.id))} F${m.tel?' · '+esc(m.tel):' · pas de numéro'}</small></div><button class="btn sm pri" type="button" data-rap="${esc(m.id)}">📲 Rappel</button></div>`).join('');
+  $$('#rapList [data-rap]').forEach(b=>b.onclick=()=>rappel(b.dataset.rap));
+  $('#arcList').innerHTML=S.archives.length?S.archives.slice().reverse().map((a,i)=>`<div class="row" data-arc="${S.archives.length-1-i}" style="cursor:pointer"><div class="g"><b>Sass ${esc(a.annee)}</b><small>fermée le ${fd(a.fin)} · ${a.membres.length} membres</small></div><div class="r num">${N(a.verse)} / ${N(a.sass)} F<br><small>caisse ${N(a.caisse)} F</small></div></div>`).join(''):'<div class="empty">Pas encore d\'année fermée.</div>';
+  $$('#arcList [data-arc]').forEach(e=>e.onclick=()=>voirArchive(S.archives[+e.dataset.arc]));
+  $('#caisseStats').innerHTML=(T.report?`<div><span class="lab">Report ${esc(S.archives.length?S.archives[S.archives.length-1].annee:'')}</span><b>${N(T.report)} F</b></div>`:'')+`<div><span class="lab">Entrées</span><b>${N(T.v+T.bc)} F</b></div><div><span class="lab">Dépenses</span><b>${N(T.d)} F</b></div><div><span class="lab">Caisse</span><b>${N(T.caisse)} F</b></div>`;
   const D=S.dep.slice().sort((a,b)=>b.date.localeCompare(a.date));
   $('#depList').innerHTML=D.length?D.map(d=>`<div class="row"><div class="g"><b>${esc(d.motif)}</b><small>${fd(d.date)}</small></div><span class="num">${N(d.montant)} F</span>${S.write?`<button class="btn link" type="button" data-dd="${esc(d.id)}">Supprimer</button>`:''}</div>`).join(''):'<div class="empty">Aucune dépense.</div>';
   confirmer('#depList [data-dd]','dd','supprimerDepense','Dépense supprimée');
@@ -396,14 +425,14 @@ function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;charg
         <div class="form"><input id="vDate" type="date" value="${today()}"><input id="vNote" placeholder="Note (facultatif)" maxlength="100"></div>
         <button class="btn pri" type="button" id="vOk">Enregistrer le versement</button></div></div>`:''}
       <div><div class="lab">Versements (${V.length})</div>${V.length?V.map(x=>`<div class="row"><div class="g"><b class="num">${N(x.montant)} F</b><small>${fd(x.date)} · N° ${esc(x.recu)}${x.note?' · '+esc(x.note):''}</small></div><span class="chip ${MD(x).c}">${MD(x).l}</span><button class="btn sm" type="button" data-vr="${esc(x.id)}">Reçu</button>${S.write?`<button class="btn link" type="button" data-vd="${esc(x.id)}">Annuler</button>`:''}</div>`).join(''):'<div class="empty">Aucun versement pour l\'instant.</div>'}</div>
-      <div class="acts"><button class="btn" type="button" id="fClose">Fermer</button><button class="btn" type="button" id="fRel">📋 Relevé</button><button class="btn sun" type="button" id="fBadge">🪪 Badge</button></div>
+      <div class="acts"><button class="btn" type="button" id="fClose">Fermer</button><button class="btn" type="button" id="fRel">📋 Relevé</button><button class="btn sun" type="button" id="fBadge">🪪 Badge</button>${S.write&&r?`<button class="btn pri" type="button" id="fRap">📲 Rappel WhatsApp</button>`:''}</div>
       ${S.write?`<details><summary class="lab" style="cursor:pointer">Modifier le profil</summary><div class="form" style="margin-top:8px">
         <input id="pPre" value="${esc(m.prenom)}" placeholder="Prénom"><input id="pNom" value="${esc(m.nom)}" placeholder="Nom">
         <input id="pTel" value="${esc(m.tel)}" placeholder="Téléphone" inputmode="tel"><input id="pAdr" value="${esc(m.adresse)}" placeholder="Adresse">
         <label class="btn full" style="text-align:center">📷 ${m.photo?'Changer la photo':'Ajouter une photo'}<input id="pPhoto" type="file" accept="image/*" hidden></label>
         <button class="btn pri" type="button" id="pOk">Enregistrer le profil</button></div></details>
       <button class="btn del full" type="button" id="pDel">🗑 Supprimer ce membre</button>`:''}`;
-    $('#fClose').onclick=fermer;$('#fRel').onclick=()=>copier(releve(m),'Relevé copié : collez-le sur WhatsApp');$('#fBadge').onclick=()=>badge(m);
+    $('#fClose').onclick=fermer;if($('#fRap'))$('#fRap').onclick=()=>rappel(m.id);$('#fRel').onclick=()=>copier(releve(m),'Relevé copié : collez-le sur WhatsApp');$('#fBadge').onclick=()=>badge(m);
     $$('#dlg [data-vr]').forEach(b=>b.onclick=()=>recuVers(b.dataset.vr));
     if(!S.write)return;
     $('#fSassOk').onclick=()=>{const s=Math.round(+$('#fSass').value)||0;save(api('modifierMembre',m.id,{sass:s}),'Sass enregistré : '+F(s))};
@@ -498,10 +527,54 @@ async function imageReunion(id){const r=S.reu.find(x=>x.id===id);if(!r)return;co
     for(const p of P){if(y>H-80)break;y+=wrap(c,'• '+p,130,y,W-260,40,2)*40+10}}
   c.textAlign='left';montrer(cv,`reunion-dmtl-${r.date}.png`,texteReunion(r))}
 
+// ---------- rappels, objectif, nouvelle année, Excel ----------
+function telWa(t){let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9)d='221'+d;return d.length>=11?d:''}
+function texteRappel(m){const v=verse(m.id),r=Math.max(0,m.sass-v);
+  return `Salam ${m.prenom} 🤲\nJërëjëf pour ton engagement au ${GROUPE} (${GROUPE_LONG}).\nPour le sass ${anneeCour()}, tu as versé ${F(v)} sur ${F(m.sass)}.\nIl te reste *${F(r)}*.\n📲 Wave / Orange Money : ${NUMERO}\nQu'Allah te récompense.`}
+function rappel(id){const m=S.membres.find(x=>x.id===id);if(!m)return;const t=texteRappel(m),w=telWa(m.tel);
+  if(w){window.open('https://wa.me/'+w+'?text='+encodeURIComponent(t),'_blank');return}
+  if(navigator.share)navigator.share({text:t}).catch(()=>{});else copier(t,'Message copié : collez-le dans WhatsApp')}
+function fixerObjectif(){dlg(`<div><div class="lab">Grand Magal de Touba</div><h2>Objectif à réunir</h2></div>
+    <p style="margin:0;color:var(--muted)">Le montant que le Dahira veut avoir dans la caisse avant le Magal. Mettez 0 pour l'enlever.</p>
+    <input id="oMt" type="number" min="0" step="1000" inputmode="numeric" value="${S.objectif||''}" placeholder="Montant (FCFA)">
+    <div class="acts"><button class="btn" type="button" id="oNo">Annuler</button><button class="btn pri" type="button" id="oOk">Enregistrer</button></div>`);
+  $('#oNo').onclick=fermer;$('#oMt').focus();$('#oOk').onclick=()=>{const n=Math.round(+$('#oMt').value)||0;fermer();save(api('definirObjectif',n),n?'Objectif enregistré':'Objectif enlevé')}}
+function nouvelleAnnee(){const a=anneeCour(),T=totaux(),prop=/^\d{4}$/.test(a)?String(+a+1):'';
+  dlg(`<div><div class="lab" style="color:var(--bad)">Fin de l'année ${esc(a)}</div><h2>Commencer une nouvelle année</h2></div>
+    <p style="margin:0">L'année <b>${esc(a)}</b> sera gardée dans « Années passées ». Les versements, le Barkelou et les dépenses repartent à zéro.</p>
+    <p style="margin:0">L'argent en caisse (<b>${F(T.caisse)}</b>) passe dans la nouvelle année comme « report ». Les membres et les kourels restent.</p>
+    <label class="lab" for="aNom">Nom de la nouvelle année</label><input id="aNom" value="${esc(prop)}" maxlength="20" placeholder="ex. 2027">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aGarder" checked> Garder le même montant de sass pour chaque membre</label>
+    <div class="lmsg" id="aMsg" hidden></div>
+    <div class="acts"><button class="btn" type="button" id="aNo">Annuler</button><button class="btn del" type="button" id="aOk">🔄 Oui, nouvelle année</button></div>`);
+  $('#aNo').onclick=fermer;$('#aOk').onclick=()=>{const n=$('#aNom').value.trim();if(!n){const x=$('#aMsg');x.textContent='Écrivez le nom de la nouvelle année.';x.hidden=false;return}
+    if(n===a){const x=$('#aMsg');x.textContent='Choisissez un autre nom que '+a+'.';x.hidden=false;return}
+    fermer();save(api('nouvelleAnnee',n,$('#aGarder').checked),'Bonne année '+n+' !')}}
+function voirArchive(a){if(!a)return;
+  dlg(`<div><div class="lab">Année fermée le ${fd(a.fin)}</div><h2>Sass ${esc(a.annee)}</h2></div>
+    <div class="fstats"><div><span class="lab">Sass versé</span><b>${N(a.verse)} F</b></div><div><span class="lab">Attendu</span><b>${N(a.sass)} F</b></div><div><span class="lab">Caisse finale</span><b>${N(a.caisse)} F</b></div></div>
+    <small style="color:var(--muted)">Barkelou ${N(a.bark)} F · Dépenses ${N(a.dep)} F${a.report?' · Report reçu '+N(a.report)+' F':''}</small>
+    <div>${a.membres.map(m=>`<div class="row"><div class="g"><b>${esc(m.nom)}</b></div><span class="num">${N(m.verse)} / ${N(m.sass)} F ${m.sass&&m.verse>=m.sass?'✅':''}</span></div>`).join('')}</div>
+    <div class="acts"><button class="btn" type="button" id="arNo">Fermer</button></div>`);$('#arNo').onclick=fermer}
+function exporterExcel(){const T=totaux(),x=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cel=v=>typeof v==='number'?`<Cell><Data ss:Type="Number">${v}</Data></Cell>`:`<Cell><Data ss:Type="String">${x(v)}</Data></Cell>`;
+  const feuille=(nom,tete,lignes)=>`<Worksheet ss:Name="${x(nom)}"><Table>${[tete].map(l=>`<Row ss:StyleID="t">${l.map(cel).join('')}</Row>`).join('')}${lignes.map(l=>`<Row>${l.map(cel).join('')}</Row>`).join('')}</Table></Worksheet>`;
+  const nom=id=>{const m=S.membres.find(y=>y.id===id);return m?nomC(m):id};
+  const xml=`<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="t"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0B7A3B" ss:Pattern="Solid"/></Style></Styles>`
+    +feuille('Résumé',['DMTL – '+GROUPE_LONG,'Sass '+anneeCour()],[['Téléchargé le',fd(today())],['Sass attendu',T.sass],['Sass versé',T.v],['Reste du sass',T.reste],['Barkelou',T.b],['Dépenses',T.d],['Report année passée',T.report],['En caisse',T.caisse],['Objectif Magal',S.objectif||0]])
+    +feuille('Membres',['Prénom','Nom','Téléphone','Adresse','Kourels','Sass','Versé','Reste'],S.membres.map(m=>[m.prenom,m.nom,m.tel||'',m.adresse||'',kourelsDe(m.id).map(k=>k.nom).join(', '),m.sass||0,verse(m.id),Math.max(0,(m.sass||0)-verse(m.id))]))
+    +feuille('Versements',['Date','Membre','Montant','Mode','N° reçu','Note'],S.vers.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(v=>[fd(v.date),nom(v.membre),v.montant,v.mode,v.recu,v.note||'']))
+    +feuille('Kourels',['Kourel','Membres'],S.kourels.map(k=>[k.nom,membresDe(k.id).map(nomC).join(', ')]))
+    +feuille('Barkelou',['Date','Donateur','Type','Montant','Description'],S.bark.map(b=>[fd(b.date),b.donateur,b.type,b.montant||0,b.desc||'']))
+    +feuille('Dépenses',['Date','Motif','Montant'],S.dep.map(d=>[fd(d.date),d.motif,d.montant]))
+    +feuille('Réunions',['Date','Heure','Lieu','Points'],S.reu.map(r=>[fd(r.date),r.heure||'',r.lieu,r.points||'']))+`</Workbook>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+xml],{type:'application/vnd.ms-excel'}));a.download=`DMTL-sass-${fichier(anneeCour())}-${today()}.xls`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Fichier Excel téléchargé')}
+$('#btnXls').onclick=exporterExcel;$('#btnAn').onclick=nouvelleAnnee;
+
 // ---------- textes WhatsApp ----------
 function releve(m){const v=verse(m.id),r=Math.max(0,m.sass-v);return [`🕌 *${GROUPE}* — sass de ${nomC(m)}`,'',...versDe(m.id).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`✅ ${fd(x.date)} : ${F(x.montant)} (${MD(x).l})`),'',`💰 Versé : ${F(v)} / ${F(m.sass)}`,r?`⏳ Reste : ${F(r)}`:'👏 À jour, jërëjëf !','',`📲 Wave / Orange Money : ${NUMERO}`].join('\n')}
 function recap(){const T=totaux(),L=S.membres.filter(m=>verse(m.id)>0).sort((a,b)=>verse(b.id)-verse(a.id));
-  return [`🕌 *${GROUPE} — ${GROUPE_LONG}*`,'',`💰 *Sass versé* : ${F(T.v)}${T.sass?' / '+F(T.sass):''}`,'',...L.map((m,i)=>`${i+1}. ${nomC(m)} : ${N(verse(m.id))} F${m.sass?(verse(m.id)>=m.sass?' ✅':' / '+N(m.sass)):''}`),'',`🎁 Barkelou : ${F(T.b)}`,`💸 Dépenses : ${F(T.d)}`,`🏦 *Caisse : ${F(T.caisse)}*`,'',`📲 Sass et Barkelou : Wave / Orange Money au ${NUMERO}`].join('\n')}
+  return [`🕌 *${GROUPE} — ${GROUPE_LONG}*`,'',`💰 *Sass versé* : ${F(T.v)}${T.sass?' / '+F(T.sass):''}`,'',...L.map((m,i)=>`${i+1}. ${nomC(m)} : ${N(verse(m.id))} F${m.sass?(verse(m.id)>=m.sass?' ✅':' / '+N(m.sass)):''}`),'',`🎁 Barkelou : ${F(T.b)}`,`💸 Dépenses : ${F(T.d)}`,...(T.report?[`↪️ Report : ${F(T.report)}`]:[]),`🏦 *Caisse : ${F(T.caisse)}*`,'',`📲 Sass et Barkelou : Wave / Orange Money au ${NUMERO}`].join('\n')}
 function copier(t,ok){const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand('copy')}catch(_){}a.remove();toast(r?ok:'Copie impossible ici')};
   try{navigator.clipboard.writeText(t).then(()=>toast(ok),fb)}catch(_){fb()}}
 
