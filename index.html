@@ -133,7 +133,7 @@ textarea{min-height:80px;resize:vertical}
       </div>
       <button class="btn sun" type="button" id="copyNum">📋 Copier le numéro 76 187 55 79</button>
       <div class="kpis">
-        <div class="kpi k1" style="grid-column:1/-1"><span class="lab">En caisse</span><div class="v" id="kCaisse">—</div><div class="s" id="kCaisseS"></div></div>
+        <div class="kpi k1" style="grid-column:1/-1"><span class="lab">En caisse</span><div class="v" id="kCaisse">—</div></div>
         <div class="kpi k2"><span class="lab">Sass versé</span><div class="v" id="kVerse">—</div><div class="bar"><i id="kBar" style="width:0"></i></div><div class="s" id="kVerseS"></div></div>
         <div class="kpi k4"><span class="lab">Reste du sass</span><div class="v" id="kReste">—</div><div class="s" id="kResteS"></div></div>
         <div class="kpi k3"><span class="lab">Barkelou</span><div class="v" id="kBark">—</div><div class="s" id="kBarkS"></div></div>
@@ -290,7 +290,7 @@ function render(){
   ['#addMem','#addKourel','#fBark','#fReu','#fDep'].forEach(s=>$(s).hidden=!S.write);
   $('#dlMem').innerHTML=S.membres.map(m=>`<option value="${esc(nomC(m))}">`).join('');
   const T=totaux();
-  $('#kCaisse').textContent=F(T.caisse);$('#kCaisseS').textContent=`${N(T.v)} sass + ${N(T.b)} Barkelou − ${N(T.d)} dépenses`;
+  $('#kCaisse').textContent=F(T.caisse);
   $('#kVerse').textContent=F(T.v);$('#kBar').style.width=T.sass?Math.min(100,100*T.v/T.sass)+'%':'0';$('#kVerseS').textContent=T.sass?`sur ${F(T.sass)} attendus`:'aucun sass fixé';
   $('#kReste').textContent=F(T.reste);const aj=S.membres.filter(m=>m.sass&&verse(m.id)>=m.sass).length;$('#kResteS').textContent=`${aj} / ${S.membres.length} à jour`;
   $('#kBark').textContent=F(T.b);const nmat=S.bark.filter(x=>x.type==='Matériel').length,naut=S.bark.filter(x=>x.type==='Autre').length;$('#kBarkS').textContent=`${S.bark.length} don${S.bark.length>1?'s':''}${nmat||naut?' dont '+[nmat?nmat+' en matériel':'',naut?naut+' autre'+(naut>1?'s':''):''].filter(Boolean).join(' et '):''}`;
