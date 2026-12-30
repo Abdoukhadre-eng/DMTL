@@ -54,6 +54,8 @@ textarea{min-height:80px;resize:vertical}
 .magal .cd b{display:block;font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
 .magal .cd small{font-size:11.5px;letter-spacing:.04em;opacity:.92}
 .magal .now{font-size:14px;margin:0 0 10px;color:var(--ink2)}.magal .now b{font-variant-numeric:tabular-nums;color:var(--accent);font-size:16px}
+.magal .jours{display:inline-flex;align-items:baseline;gap:8px;background:linear-gradient(180deg,var(--g2),var(--g1));color:#fff;border-radius:16px;padding:10px 26px}
+.magal .jours b{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.magal .jours span{font-size:18px;font-weight:700}
 .magal .fin2{font-size:20px;font-weight:900;color:var(--accent);padding:6px 0}
 .fin{border-radius:22px;background:var(--panel);border:2px solid var(--accent);padding:16px 16px 14px;text-align:center}
 .fin .t{font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
@@ -137,8 +139,7 @@ textarea{min-height:80px;resize:vertical}
       <div class="magal" id="magal">
         <div class="t">🕌 Grand Magal de Touba 2027</div>
         <div class="d">18 Safar 1449 · vendredi 23 juillet 2027 <small>(date prévue)</small></div>
-        <div class="now">🕰️ Heure de Dakar : <b id="cdNow">–</b></div>
-        <div class="cd" id="cd"><div><b id="cdJ">–</b><small>jours</small></div><div><b id="cdH">–</b><small>heures</small></div><div><b id="cdM">–</b><small>minutes</small></div><div><b id="cdS">–</b><small>secondes</small></div></div>
+        <div class="jours" id="cd"><b id="cdJ">–</b><span>jours</span></div>
       </div>
       <div class="fin">
         <div class="t">Pour vos sass et Barkelou</div>
@@ -554,12 +555,12 @@ render();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#ov').hidden)charger()});
 // ---------- compte à rebours du Magal (date prévue : à changer ici si la commission annonce un autre jour) ----------
 const MAGAL='2027-07-23T00:00:00Z';
-(function compte(){const fin=new Date(MAGAL).getTime(),e=$('#cd');if(!e)return;
-  const heure=new Intl.DateTimeFormat('fr-FR',{timeZone:'Africa/Dakar',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const tic=()=>{const n=$('#cdNow');if(n)n.textContent=heure.format(new Date());let x=Math.floor((fin-Date.now())/1000);
-    if(x<=0){if(x>-2*86400)e.outerHTML='<div class="fin2">C\'est le Magal ! Màggal gu barkeel 🤲</div>';else $('#magal').hidden=true;return true}
-    const j=Math.floor(x/86400);x%=86400;$('#cdJ').textContent=j;$('#cdH').textContent=pad(Math.floor(x/3600));$('#cdM').textContent=pad(Math.floor(x%3600/60));$('#cdS').textContent=pad(x%60)};
-  if(!tic()){const t=setInterval(()=>{if(tic())clearInterval(t)},1000)}})();
+(function compte(){const e=$('#cd');if(!e)return;
+  const tic=()=>{const auj=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Dakar'}).format(new Date());
+    const j=Math.round((Date.parse(MAGAL.slice(0,10))-Date.parse(auj))/86400000);
+    if(j<=0){if(j>-2)e.outerHTML='<div class="fin2">C\'est le Magal ! Màggal gu barkeel 🤲</div>';else $('#magal').hidden=true;return true}
+    $('#cdJ').textContent=j;e.querySelector('span').textContent=j>1?'jours':'jour'};
+  if(!tic()){const t=setInterval(()=>{if(tic())clearInterval(t)},60000)}})();
 if('serviceWorker' in navigator&&window.isSecureContext)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
