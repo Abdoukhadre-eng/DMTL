@@ -60,6 +60,8 @@ textarea{min-height:80px;resize:vertical}
 .magal .obj .l{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:5px}.magal .obj .l b{color:var(--accent)}
 .magal .obj .bar{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}.magal .obj .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--g3),var(--g1));border-radius:99px}
 .magal .obj .btn{margin-top:8px;width:100%}
+.gsel{width:100%;font-size:16px;font-weight:700;padding:12px;border-radius:14px;border:2px solid var(--accent);background:var(--panel);color:var(--ink)}
+.gk{margin-top:6px}.gk small{display:block;font-weight:700;color:var(--muted);margin:4px 0}
 .magal .fin2{font-size:20px;font-weight:900;color:var(--accent);padding:6px 0}
 .reseaux{border-radius:22px;background:var(--panel);border:1px solid var(--line);padding:14px;text-align:center}
 .reseaux .t{font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
@@ -185,7 +187,7 @@ textarea{min-height:80px;resize:vertical}
       <div class="bh"><h2>Membres et sass</h2><button class="btn pri sm" type="button" id="addMem" hidden>＋ Ajouter un membre</button></div>
       <div class="bb">
         <input id="qMem" type="search" placeholder="🔎 Chercher un membre…" autocomplete="off">
-        <select id="fKourel"><option value="">Tous les kourels</option></select>
+        <select id="fKourel"><option value="">Tous les groupes</option></select>
         <div id="memList"><div class="empty">Chargement…</div></div>
       </div>
     </div>
@@ -194,8 +196,12 @@ textarea{min-height:80px;resize:vertical}
   <!-- KOURELS -->
   <section data-page="kourels" hidden>
     <div class="box">
-      <div class="bh"><h2>Kourels</h2><button class="btn pri sm" type="button" id="addKourel" hidden>＋ Ajouter un kourel</button></div>
-      <div class="bb"><div class="lab" style="text-transform:none;letter-spacing:0;font-weight:500">Un membre peut faire partie de plusieurs kourels.</div><div id="kList"></div></div>
+      <div class="bh"><h2>Groupes du Dahira</h2></div>
+      <div class="bb">
+        <label class="lab" for="gCat">Choisir</label>
+        <select id="gCat" class="gsel"></select>
+        <button class="btn pri" type="button" id="addKourel" hidden>＋ Ajouter</button>
+        <div class="lab" style="text-transform:none;letter-spacing:0;font-weight:500">Un membre peut être dans plusieurs kourels, commissions et groupes.</div><div id="kList"></div></div>
     </div>
   </section>
 
@@ -268,7 +274,7 @@ textarea{min-height:80px;resize:vertical}
 <nav class="tabs" role="tablist">
   <button type="button" data-tab="accueil" aria-selected="true"><span>🏠</span>Accueil</button>
   <button type="button" data-tab="membres" aria-selected="false"><span>👥</span>Membres</button>
-  <button type="button" data-tab="kourels" aria-selected="false"><span>🎙️</span>Kourels</button>
+  <button type="button" data-tab="kourels" aria-selected="false"><span>👥</span>Groupes</button>
   <button type="button" data-tab="barkelou" aria-selected="false"><span>🎁</span>Barkelou</button>
   <button type="button" data-tab="route" aria-selected="false"><span>🗓️</span>Réunions</button>
   <button type="button" data-tab="caisse" aria-selected="false"><span>💰</span>Caisse</button>
@@ -321,6 +327,8 @@ async function save(p,ok){try{await p;if(ok)toast(ok);return true}catch(e){
 // ---------- calculs ----------
 const versDe=id=>S.vers.filter(v=>v.membre===id);
 const verse=id=>versDe(id).reduce((t,v)=>t+v.montant,0);
+const CATS={kourel:{l:'Kourels',ic:'🎙️',un:'un kourel',le:'le kourel'},commission:{l:'Commissions',ic:'🧰',un:'une commission',le:'la commission'},sokhna:{l:'Sokhna yi',ic:'🌸',un:'un groupe Sokhna yi',le:'le groupe'}};
+const catDe=k=>CATS[k.cat]?k.cat:'kourel';
 const kourelsDe=id=>S.liens.filter(l=>l.membre===id).map(l=>S.kourels.find(k=>k.id===l.kourel)).filter(Boolean).sort((a,b)=>a.num-b.num);
 const membresDe=kid=>S.liens.filter(l=>l.kourel===kid).map(l=>S.membres.find(m=>m.id===l.membre)).filter(Boolean);
 function totaux(){const sass=S.membres.reduce((t,m)=>t+m.sass,0),v=S.vers.reduce((t,x)=>t+x.montant,0),
@@ -346,37 +354,41 @@ function render(){
   $('#kVerse').textContent=F(T.v);$('#kBar').style.width=T.sass?Math.min(100,100*T.v/T.sass)+'%':'0';$('#kVerseS').textContent=T.sass?`sur ${F(T.sass)} attendus`:'aucun sass fixé';
   $('#kReste').textContent=F(T.reste);const aj=S.membres.filter(m=>m.sass&&verse(m.id)>=m.sass).length;$('#kResteS').textContent=`${aj} / ${S.membres.length} à jour`;
   $('#kBark').textContent=F(T.b);const nmat=S.bark.filter(x=>x.type==='Matériel').length,naut=S.bark.filter(x=>x.type==='Autre').length;$('#kBarkS').textContent=`${S.bark.length} don${S.bark.length>1?'s':''}${nmat||naut?' dont '+[nmat?nmat+' en matériel':'',naut?naut+' autre'+(naut>1?'s':''):''].filter(Boolean).join(' et '):''}`;
-  $('#kMem').textContent=S.membres.length;$('#kMemS').textContent=`${S.kourels.length} kourels`;
+  $('#kMem').textContent=S.membres.length;{const nk=S.kourels.filter(k=>catDe(k)==='kourel').length,nc=S.kourels.filter(k=>catDe(k)==='commission').length;$('#kMemS').textContent=`${nk} kourels${nc?' · '+nc+' commissions':''}`}
   const nx=S.reu.filter(r=>r.date>=today()).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure))[0];
   $('#nextReu').hidden=!nx;if(nx)$('#nextReu').innerHTML=`<span class="lab">Prochaine réunion</span><div style="font-weight:700;font-size:16px">${esc(dLong(nx.date))}${nx.heure?' à '+esc(nx.heure.replace(':','h')):''}</div><div>📍 ${esc(nx.lieu)}</div>`;
   renderMembres();renderKourels();renderBark();renderReu();renderCaisse();
   if(!$('#ov').hidden&&ouvert)ouvert();
 }
 function renderMembres(){const q=norm($('#qMem').value),fk=$('#fKourel').value;
-  const opts='<option value="">Tous les kourels</option>'+S.kourels.map(k=>`<option value="${esc(k.id)}">${esc(k.nom)}</option>`).join('');
+  const opts='<option value="">Tous les groupes</option>'+Object.keys(CATS).map(c=>{const G=S.kourels.filter(k=>catDe(k)===c).sort((a,b)=>a.num-b.num);return G.length?`<optgroup label="${CATS[c].l}">${G.map(k=>`<option value="${esc(k.id)}">${esc(k.nom)}</option>`).join('')}</optgroup>`:''}).join('');
   if($('#fKourel').innerHTML!==opts){$('#fKourel').innerHTML=opts;$('#fKourel').value=fk}
   if(!S.loaded){$('#memList').innerHTML='<div class="empty">Chargement…</div>';return}
   let L=S.membres.filter(m=>(!q||norm(nomC(m)).includes(q))&&(!fk||S.liens.some(l=>l.kourel===fk&&l.membre===m.id)));
   if(!S.membres.length){$('#memList').innerHTML=`<div class="empty">Aucun membre pour l'instant.${S.write?'<br>Touchez « ＋ Ajouter un membre ».':''}</div>`;return}
   $('#memList').innerHTML=L.length?L.map(m=>{const v=verse(m.id),r=Math.max(0,m.sass-v),ks=kourelsDe(m.id);
     const st=!m.sass?'<span class="chip">sass à fixer</span>':r?`<span class="chip bad">reste ${N(r)} F</span>`:'<span class="chip ok">✓ à jour</span>';
-    return `<div class="row cl" data-m="${esc(m.id)}">${avatar(m)}<div class="g"><b>${esc(nomC(m))}</b><small>${ks.map(k=>`<span class="chip">${esc(k.nom)}</span>`).join('')||'aucun kourel'}</small></div>
+    return `<div class="row cl" data-m="${esc(m.id)}">${avatar(m)}<div class="g"><b>${esc(nomC(m))}</b><small>${chips(ks)||'aucun groupe'}</small></div>
       <div class="r"><div class="num"><b>${N(v)}</b> / ${N(m.sass)} F</div><div class="bar"><i style="width:${m.sass?Math.min(100,100*v/m.sass):0}%"></i></div>${st}${S.write?`<button class="btn sm del" style="display:block;margin:6px 0 0 auto;padding:3px 9px;font-size:12px" type="button" data-sup="${esc(m.id)}" title="Supprimer ${esc(nomC(m))}" aria-label="Supprimer ${esc(nomC(m))}">🗑</button>`:''}</div></div>`}).join(''):'<div class="empty">Aucun membre ne correspond.</div>';
   $$('#memList [data-m]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('[data-sup]'))return;ficheMembre(e.dataset.m)});
   $$('#memList [data-sup]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();supprimerMembre(b.dataset.sup)});
 }
 function renderKourels(){
+  const cat=S.cat||'kourel',C=CATS[cat],G=S.kourels.filter(k=>catDe(k)===cat).sort((a,b)=>a.num-b.num);
+  const opts=Object.keys(CATS).map(c=>`<option value="${c}">${CATS[c].ic} ${CATS[c].l} (${S.kourels.filter(k=>catDe(k)===c).length})</option>`).join('');
+  if($('#gCat').innerHTML!==opts)$('#gCat').innerHTML=opts;$('#gCat').value=cat;
+  $('#addKourel').textContent='＋ Ajouter '+C.un;
   if(!S.loaded){$('#kList').innerHTML='<div class="empty">Chargement…</div>';return}
-  $('#kList').innerHTML=S.kourels.length?S.kourels.map(k=>{const M=membresDe(k.id);
-    return `<details class="kc"${kOpen.has(k.id)?' open':''} data-kd="${esc(k.id)}"><summary><span class="n">${k.num}</span>${esc(k.nom)}<small>${M.length} membre${M.length>1?'s':''}</small></summary><div class="in">
-      ${M.length?M.map(m=>`<div class="row">${avatar(m)}<div class="g"><b>${esc(nomC(m))}</b></div>${S.write?`<button class="btn link" type="button" data-kr="${esc(k.id)}" data-km="${esc(m.id)}">Retirer</button>`:''}</div>`).join(''):'<div class="empty">Aucun membre dans ce kourel.</div>'}
-      ${S.write?`<div class="acts" style="margin-top:8px"><button class="btn link dang" type="button" data-kdel="${esc(k.id)}">Supprimer le kourel</button><button class="btn sm" type="button" data-kren="${esc(k.id)}">✏️ Renommer</button><button class="btn pri sm" type="button" data-kadd="${esc(k.id)}">＋ Ajouter des membres</button></div>`:''}</div></details>`}).join(''):'<div class="empty">Aucun kourel.</div>';
+  $('#kList').innerHTML=G.length?G.map(k=>{const M=membresDe(k.id);
+    return `<details class="kc"${kOpen.has(k.id)?' open':''} data-kd="${esc(k.id)}"><summary><span class="n">${catDe(k)==='kourel'?k.num:CATS[catDe(k)].ic}</span>${esc(k.nom)}<small>${M.length} membre${M.length>1?'s':''}</small></summary><div class="in">
+      ${M.length?M.map(m=>`<div class="row">${avatar(m)}<div class="g"><b>${esc(nomC(m))}</b></div>${S.write?`<button class="btn link" type="button" data-kr="${esc(k.id)}" data-km="${esc(m.id)}">Retirer</button>`:''}</div>`).join(''):'<div class="empty">Aucun membre pour l\'instant.</div>'}
+      ${S.write?`<div class="acts" style="margin-top:8px"><button class="btn link dang" type="button" data-kdel="${esc(k.id)}">Supprimer</button><button class="btn sm" type="button" data-kren="${esc(k.id)}">✏️ Renommer</button><button class="btn pri sm" type="button" data-kadd="${esc(k.id)}">＋ Ajouter des membres</button></div>`:''}</div></details>`}).join(''):`<div class="empty">Aucun élément dans ${esc(C.l)}.${cat!=='kourel'&&S.write?' Appuyez sur « Ajouter ».':''}</div>`;
   $$('#kList details').forEach(d=>d.ontoggle=()=>{d.open?kOpen.add(d.dataset.kd):kOpen.delete(d.dataset.kd)});
   $$('#kList [data-kadd]').forEach(b=>b.onclick=()=>choisirMembres(b.dataset.kadd));
   $$('#kList [data-kren]').forEach(b=>b.onclick=()=>renommer(b.dataset.kren));
-  $$('#kList [data-kr]').forEach(b=>b.onclick=()=>save(api('retirerDuKourel',b.dataset.kr,b.dataset.km),'Retiré du kourel'));
-  $$('#kList [data-kdel]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Confirmer la suppression';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Supprimer le kourel'}},4000);return}
-    save(api('retirerKourel',b.dataset.kdel),'Kourel supprimé')});
+  $$('#kList [data-kr]').forEach(b=>b.onclick=()=>save(api('retirerDuKourel',b.dataset.kr,b.dataset.km),'Retiré'));
+  $$('#kList [data-kdel]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Confirmer la suppression';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Supprimer'}},4000);return}
+    save(api('retirerKourel',b.dataset.kdel),'Supprimé')});
 }
 const kOpen=new Set();
 function renderBark(){const t=S.bark.reduce((a,x)=>a+(x.montant||0),0);$('#barkTot').textContent=t?F(t):'';
@@ -426,13 +438,16 @@ function supprimerMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;c
     <p style="margin:0;color:var(--muted)">On ne peut pas revenir en arrière.</p>
     <div class="acts"><button class="btn" type="button" id="sNo">Non, garder</button><button class="btn del" type="button" id="sOk">🗑 Oui, supprimer</button></div>`);
   $('#sNo').onclick=fermer;$('#sOk').onclick=()=>{fermer();save(api('retirerMembre',m.id),nomC(m)+' supprimé')}}
+const cases=(ks,id)=>Object.keys(CATS).map(c=>{const G=S.kourels.filter(k=>catDe(k)===c).sort((a,b)=>a.num-b.num);return G.length?`<div class="gk"><small>${CATS[c].ic} ${CATS[c].l}</small><div class="checks"${id?` id="${id}-${c}"`:''}>${G.map(k=>`<label><input type="checkbox" value="${esc(k.id)}"${ks.some(x=>x.id===k.id)?' checked':''}>${esc(k.nom)}</label>`).join('')}</div></div>`:''}).join('');
+const ordreCat=k=>Object.keys(CATS).indexOf(catDe(k));
+const chips=ks=>ks.slice().sort((a,b)=>ordreCat(a)-ordreCat(b)||a.num-b.num).map(k=>`<span class="chip${catDe(k)==='kourel'?'':' sun'}">${catDe(k)==='sokhna'?'🌸 ':catDe(k)==='commission'?'🧰 ':''}${esc(k.nom)}</span>`).join('');
 function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;chargerPhoto(m);
   const draw=()=>{const m=S.membres.find(x=>x.id===id);if(!m){fermer();return}
     const v=verse(m.id),r=Math.max(0,m.sass-v),V=versDe(m.id).sort((a,b)=>b.date.localeCompare(a.date)),ks=kourelsDe(m.id);
     $('#dlg').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${avatar(m).replace('class="av"','class="av" style="width:64px;height:64px;font-size:20px"')}<div style="min-width:0"><h2>${esc(nomC(m))}</h2><div class="lab" style="text-transform:none;letter-spacing:0;font-weight:500">${[m.tel,m.adresse].filter(Boolean).map(esc).join(' · ')||(S.write?'':'')}</div></div></div>
       <div class="fstats"><div><span class="lab">Sass</span><b>${N(m.sass)} F</b></div><div><span class="lab">Versé</span><b style="color:var(--ok)">${N(v)} F</b></div><div><span class="lab">Reste</span><b style="color:${r?'var(--bad)':'var(--ok)'}">${N(r)} F</b></div></div>
       ${S.write?`<div class="form"><label class="full lab">Sass de ce membre (montant fixé par le trésorier)</label><input id="fSass" type="number" min="0" step="1" inputmode="numeric" value="${m.sass||''}" placeholder="Montant du sass (FCFA)"><button class="btn" type="button" id="fSassOk">Enregistrer le sass</button></div>`:''}
-      <div><div class="lab">Kourels</div>${S.write?`<div class="checks" id="fKs">${S.kourels.map(k=>`<label><input type="checkbox" value="${esc(k.id)}"${ks.some(x=>x.id===k.id)?' checked':''}>${esc(k.nom)}</label>`).join('')}</div>`:(ks.map(k=>`<span class="chip">${esc(k.nom)}</span>`).join('')||'<small>aucun kourel</small>')}</div>
+      <div><div class="lab">Kourels, commissions et groupes</div>${S.write?`<div id="fKs">${cases(ks)}</div>`:(chips(ks)||'<small>aucun groupe</small>')}</div>
       ${S.write?`<div class="box" style="border-top-color:var(--ok)"><div class="bb"><b>＋ Nouveau versement</b>
         <input id="vMt" type="number" min="1" step="1" inputmode="numeric" placeholder="Montant versé (FCFA)" value="${r||''}">
         <div class="modes" id="vMode">${Object.keys(MODES).map((k,i)=>`<button type="button" data-mo="${k}" aria-pressed="${i===0}">${MODES[k].l}</button>`).join('')}</div>
@@ -450,7 +465,7 @@ function ficheMembre(id){const m=S.membres.find(x=>x.id===id);if(!m)return;charg
     $$('#dlg [data-vr]').forEach(b=>b.onclick=()=>recuVers(b.dataset.vr));
     if(!S.write)return;
     $('#fSassOk').onclick=()=>{const s=Math.round(+$('#fSass').value)||0;save(api('modifierMembre',m.id,{sass:s}),'Sass enregistré : '+F(s))};
-    $$('#fKs input').forEach(c=>c.onchange=()=>save(c.checked?api('ajouterAuKourel',c.value,[m.id]):api('retirerDuKourel',c.value,m.id),c.checked?'Ajouté au kourel':'Retiré du kourel'));
+    $$('#fKs input').forEach(c=>c.onchange=()=>save(c.checked?api('ajouterAuKourel',c.value,[m.id]):api('retirerDuKourel',c.value,m.id),c.checked?'Ajouté':'Retiré'));
     let mode='wave';$$('#vMode [data-mo]').forEach(b=>b.onclick=()=>{mode=b.dataset.mo;$$('#vMode [data-mo]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
     $('#vOk').onclick=async()=>{const mt=Math.round(+$('#vMt').value);if(!(mt>0)){$('#vMt').focus();return}const avant=new Set(S.vers.map(x=>x.id));
       if(await save(api('verser',m.id,mt,mode,$('#vDate').value,$('#vNote').value),`${nomC(m)} : ${N(mt)} F reçus par ${MODES[mode].l}`)){const nv=S.vers.find(x=>!avant.has(x.id));if(nv)recuVers(nv.id)}};
@@ -465,7 +480,7 @@ function formMembre(){
   dlg(`<h2>Nouveau membre</h2><div class="form"><input id="nPre" placeholder="Prénom" maxlength="40"><input id="nNom" placeholder="Nom" maxlength="40">
     <input id="nTel" placeholder="Téléphone" inputmode="tel" maxlength="20"><input id="nAdr" placeholder="Adresse" maxlength="80">
     <label class="full lab">Sass de ce membre (montant fixé par le trésorier)</label><input class="full" id="nSass" type="number" min="0" step="1" inputmode="numeric" placeholder="Montant du sass (FCFA)"></div>
-    <div><div class="lab">Kourels (on peut en cocher plusieurs)</div><div class="checks" id="nKs">${S.kourels.map(k=>`<label><input type="checkbox" value="${esc(k.id)}">${esc(k.nom)}</label>`).join('')}</div></div>
+    <div><div class="lab">Kourels, commissions et groupes (on peut en cocher plusieurs)</div><div id="nKs">${cases([])}</div></div>
     <div class="acts"><button class="btn" type="button" id="nNo">Annuler</button><button class="btn pri" type="button" id="nOk">Ajouter</button></div>`);
   $('#nNo').onclick=fermer;$('#nPre').focus();
   $('#nOk').onclick=async()=>{const m={prenom:$('#nPre').value.trim(),nom:$('#nNom').value.trim(),tel:$('#nTel').value,adresse:$('#nAdr').value,sass:Math.round(+$('#nSass').value)||0,kourels:$$('#nKs input:checked').map(c=>c.value)};
@@ -480,8 +495,8 @@ function choisirMembres(kid){const k=S.kourels.find(x=>x.id===kid);if(!k)return;
   $('#cOk').onclick=()=>{const ids=$$('#cL input:checked').map(c=>c.value);if(!ids.length)return;fermer();kOpen.add(kid);save(api('ajouterAuKourel',kid,ids),ids.length+' membre'+(ids.length>1?'s ajoutés':' ajouté')+' dans '+k.nom)};
 }
 function renommer(kid){const k=S.kourels.find(x=>x.id===kid);if(!k)return;
-  dlg(`<h2>Renommer le kourel ${k.num}</h2><input id="kN" value="${esc(k.nom)}" maxlength="40"><div class="acts"><button class="btn" type="button" id="kNo">Annuler</button><button class="btn pri" type="button" id="kOk">Enregistrer</button></div>`);
-  $('#kNo').onclick=fermer;$('#kOk').onclick=()=>{const n=$('#kN').value.trim();if(!n)return;fermer();save(api('renommerKourel',kid,n),'Kourel renommé')}}
+  dlg(`<h2>Renommer « ${esc(k.nom)} »</h2><input id="kN" value="${esc(k.nom)}" maxlength="40"><div class="acts"><button class="btn" type="button" id="kNo">Annuler</button><button class="btn pri" type="button" id="kOk">Enregistrer</button></div>`);
+  $('#kNo').onclick=fermer;$('#kOk').onclick=()=>{const n=$('#kN').value.trim();if(!n)return;fermer();save(api('renommerKourel',kid,n),'Nom changé')}}
 
 // ---------- photo : réduite pour tenir dans la feuille ----------
 function reduire(f){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{URL.revokeObjectURL(u);
@@ -524,8 +539,8 @@ async function badge(m){await chargerPhoto(m);const cv=$('#cv'),W=1012,H=638;cv.
   const ph=PH[m.id]?await charge(PH[m.id]):null;if(ph)c.drawImage(ph,px,py,ps,ps);else{c.fillStyle='#0b7a3b';c.font='800 120px "Segoe UI",sans-serif';c.textAlign='center';c.fillText(ini(m),px+ps/2,py+ps/2+42);c.textAlign='left'}
   c.restore();c.strokeStyle='#0b7a3b';c.lineWidth=6;rr(c,px,py,ps,ps,24);c.stroke();
   const x=410;let y=270;c.fillStyle='#0f2a1a';c.font='800 46px "Segoe UI",sans-serif';y+=wrap(c,nomC(m),x,y,W-x-50,52,2)*52;
-  const ks=kourelsDe(m.id).map(k=>k.nom).join(', ');
-  [['Téléphone',m.tel],['Adresse',m.adresse],['Kourel',ks],['N° de membre',m.id]].forEach(([a,b])=>{if(!b)return;c.fillStyle='#5f7f6c';c.font='700 18px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),x,y+8);c.fillStyle='#0f2a1a';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,x,y+42,W-x-50,30,1);y+=74});
+  const kk=kourelsDe(m.id),ks=kk.filter(k=>catDe(k)==='kourel').map(k=>k.nom).join(', '),kc=kk.filter(k=>catDe(k)!=='kourel').map(k=>k.nom).join(', ');
+  [['Téléphone',m.tel],['Adresse',m.adresse],['Kourel',ks],['Commission',kc],['N° de membre',m.id]].forEach(([a,b])=>{if(!b)return;c.fillStyle='#5f7f6c';c.font='700 18px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),x,y+8);c.fillStyle='#0f2a1a';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,x,y+42,W-x-50,30,1);y+=74});
   c.restore();montrer(cv,`badge-dmtl-${fichier(nomC(m))}.png`)}
 function texteReunion(r){return [`📢 *Réunion du ${GROUPE}*`,GROUPE_LONG,'',`📅 ${dLong(r.date)}${r.heure?' à '+r.heure.replace(':','h'):''}`,`📍 ${r.lieu}`,...(r.points?['','📝 *Ordre du jour* :',...r.points.split('\n').filter(Boolean).map(p=>'• '+p.trim())]:[]),'','Votre présence est vivement souhaitée. Jërëjëf !'].join('\n')}
 async function imageReunion(id){const r=S.reu.find(x=>x.id===id);if(!r)return;const cv=$('#cv'),W=1080,H=1350;cv.width=W;cv.height=H;const c=cv.getContext('2d');
@@ -576,9 +591,9 @@ function exporterExcel(){const T=totaux(),x=v=>String(v??'').replace(/[&<>"]/g,c
   const nom=id=>{const m=S.membres.find(y=>y.id===id);return m?nomC(m):id};
   const xml=`<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="t"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0B7A3B" ss:Pattern="Solid"/></Style></Styles>`
     +feuille('Résumé',['DMTL – '+GROUPE_LONG,'Sass '+anneeCour()],[['Téléchargé le',fd(today())],['Sass attendu',T.sass],['Sass versé',T.v],['Reste du sass',T.reste],['Barkelou',T.b],['Dépenses',T.d],['Report année passée',T.report],['En caisse',T.caisse],['Objectif Magal',S.objectif||0]])
-    +feuille('Membres',['Prénom','Nom','Téléphone','Adresse','Kourels','Sass','Versé','Reste'],S.membres.map(m=>[m.prenom,m.nom,m.tel||'',m.adresse||'',kourelsDe(m.id).map(k=>k.nom).join(', '),m.sass||0,verse(m.id),Math.max(0,(m.sass||0)-verse(m.id))]))
+    +feuille('Membres',['Prénom','Nom','Téléphone','Adresse','Kourels et commissions','Sass','Versé','Reste'],S.membres.map(m=>[m.prenom,m.nom,m.tel||'',m.adresse||'',kourelsDe(m.id).map(k=>k.nom).join(', '),m.sass||0,verse(m.id),Math.max(0,(m.sass||0)-verse(m.id))]))
     +feuille('Versements',['Date','Membre','Montant','Mode','N° reçu','Note'],S.vers.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(v=>[fd(v.date),nom(v.membre),v.montant,v.mode,v.recu,v.note||'']))
-    +feuille('Kourels',['Kourel','Membres'],S.kourels.map(k=>[k.nom,membresDe(k.id).map(nomC).join(', ')]))
+    +feuille('Groupes',['Type','Nom','Membres'],S.kourels.map(k=>[CATS[catDe(k)].l,k.nom,membresDe(k.id).map(nomC).join(', ')]))
     +feuille('Barkelou',['Date','Donateur','Type','Montant','Description'],S.bark.map(b=>[fd(b.date),b.donateur,b.type,b.montant||0,b.desc||'']))
     +feuille('Dépenses',['Date','Motif','Montant'],S.dep.map(d=>[fd(d.date),d.motif,d.montant]))
     +feuille('Réunions',['Date','Heure','Lieu','Points'],S.reu.map(r=>[fd(r.date),r.heure||'',r.lieu,r.points||'']))+`</Workbook>`;
@@ -598,7 +613,10 @@ $('#copyNum').onclick=()=>copier(NUMERO.replace(/\s/g,''),'Numéro copié');
 $('#recap').onclick=()=>copier(recap(),'Récap copié : collez-le dans le groupe WhatsApp');
 $('#qMem').oninput=renderMembres;$('#fKourel').onchange=renderMembres;
 $('#addMem').onclick=formMembre;
-$('#addKourel').onclick=()=>{const n=Math.max(0,...S.kourels.map(k=>k.num))+1;save(api('ajouterKourel','Kourel '+n),'Kourel '+n+' ajouté')};
+$('#gCat').onchange=()=>{S.cat=$('#gCat').value;renderKourels()};
+$('#addKourel').onclick=()=>{const cat=S.cat||'kourel';if(cat==='kourel'){const n=Math.max(0,...S.kourels.filter(k=>catDe(k)==='kourel').map(k=>k.num))+1;save(api('ajouterKourel','Kourel '+n,'kourel'),'Kourel '+n+' ajouté');return}
+  dlg(`<h2>Ajouter ${CATS[cat].un}</h2><input id="gN" maxlength="40" placeholder="${cat==='commission'?'ex. Sécurité, Communication…':'ex. Sokhna yi 2'}"><div class="acts"><button class="btn" type="button" id="gNo">Annuler</button><button class="btn pri" type="button" id="gOk">Ajouter</button></div>`);
+  $('#gNo').onclick=fermer;$('#gN').focus();$('#gOk').onclick=()=>{const n=$('#gN').value.trim();if(!n)return;fermer();save(api('ajouterKourel',n,cat),n+' ajouté')}};
 $('#bDate').value=today();
 $('#fBark').onsubmit=e=>{e.preventDefault();const b={donateur:$('#bDon').value.trim(),type:$('#bType').value,montant:Math.round(+$('#bMt').value)||0,desc:$('#bDesc').value.trim(),date:$('#bDate').value};
   if(b.type==='argent'&&!b.montant){$('#bMt').focus();return}if(b.type!=='argent'&&!b.desc){$('#bDesc').focus();return}

@@ -58,6 +58,11 @@ function publiques() {
     d.membres.forEach(m => m.photo = false);
     ecrireJ('donnees.json', d);
   }
+  if (!d.groupes) { // commissions et Sokhna yi
+    ['Transport', 'Cuisine', 'Collation', 'Accueil', 'Finance'].forEach((n, i) => d.kourels.push({ id: nouvelId(d.kourels, 'K'), num: i + 1, nom: n, cat: 'commission' }));
+    d.kourels.push({ id: nouvelId(d.kourels, 'K'), num: 1, nom: 'Sokhna yi', cat: 'sokhna' });
+    d.groupes = 1; ecrireJ('donnees.json', d);
+  }
   return d;
 }
 function privees() { const v = lireJ('prive.json') || {}; v.membres = v.membres || {}; return v; }
@@ -109,7 +114,8 @@ const OPS={
   verser:(id,montant,mode,date,note)=>['Versement de sass',(p)=>{const m=p.membres.find(x=>x.id===id);if(!m)throw new Error('Membre introuvable.');const n=mt(montant);if(!n)throw new Error('Indiquez le montant.');
     const vid=nouvelId(p.vers,'V'),d=dt(date);p.vers.push({id:vid,membre:id,montant:n,mode:MODEL[mode]||'Wave',date:d,recu:'DMTL-'+d.slice(0,4)+'-'+vid.split('-')[1],note:tx(note,100)})}],
   annulerVersement:(id)=>['Annulation d\'un versement',(p)=>{p.vers=p.vers.filter(x=>x.id!==id)}],
-  ajouterKourel:(nom)=>['Nouveau kourel',(p)=>{const n=Math.max(0,...p.kourels.map(k=>k.num))+1;p.kourels.push({id:nouvelId(p.kourels,'K'),num:n,nom:tx(nom,40)||'Kourel '+n})}],
+  ajouterKourel:(nom,cat)=>['Nouveau groupe',(p)=>{const c=['kourel','commission','sokhna'].indexOf(cat)>=0?cat:'kourel',n=Math.max(0,...p.kourels.filter(k=>(k.cat||'kourel')===c).map(k=>k.num))+1;
+    p.kourels.push({id:nouvelId(p.kourels,'K'),num:n,nom:tx(nom,40)||({kourel:'Kourel ',commission:'Commission ',sokhna:'Sokhna yi '}[c]+n),cat:c})}],
   renommerKourel:(id,nom)=>['Kourel renommé',(p)=>{const k=p.kourels.find(x=>x.id===id);if(k)k.nom=tx(nom,40)||k.nom}],
   retirerKourel:(id)=>['Kourel supprimé',(p)=>{p.liens=p.liens.filter(l=>l.kourel!==id);p.kourels=p.kourels.filter(k=>k.id!==id)}],
   ajouterAuKourel:(k,ids)=>['Ajout dans un kourel',(p)=>[].concat(ids||[]).forEach(m=>lier(p,k,String(m)))],
