@@ -1,5 +1,5 @@
 // Garde l'application sur le téléphone : elle s'ouvre même avec une mauvaise connexion.
-const CACHE = 'dmtl-v20';
+const CACHE = 'dmtl-v21';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'logo-hd.png', 'logo-rond.png', 'signature.png', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
