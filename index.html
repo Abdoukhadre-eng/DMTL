@@ -273,7 +273,7 @@ textarea{min-height:80px;resize:vertical}
 <nav class="tabs" role="tablist">
   <button type="button" data-tab="accueil" aria-selected="true"><span>🏠</span>Accueil</button>
   <button type="button" data-tab="membres" aria-selected="false"><span>👥</span>Membres</button>
-  <button type="button" data-tab="kourels" aria-selected="false"><span>👥</span>Groupes</button>
+  <button type="button" data-tab="kourels" aria-selected="false"><span>🎙️</span>Groupes</button>
   <button type="button" data-tab="barkelou" aria-selected="false"><span>🎁</span>Barkelou</button>
   <button type="button" data-tab="route" aria-selected="false"><span>🗓️</span>Réunions</button>
   <button type="button" data-tab="caisse" aria-selected="false"><span>💰</span>Caisse</button>
@@ -313,11 +313,11 @@ async function gs(fn,...args){if(!API_OK)throw new Error('LIEN');
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Erreur');return j.data}
 async function chargerDonnees(){if(API_OK)return gs('getData',TOKEN);const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():vide()}
-function appliquer(d,cache){if(!d)return;['membres','vers','kourels','liens','bark','dep','reu','archives'].forEach(k=>S[k]=d[k]||[]);S.annee=d.annee||'';S.report=d.report||0;S.objectif=d.objectif||0;S.loaded=true;
-  if(!cache){try{localStorage.setItem('dmtl_data',JSON.stringify(Object.assign({},d,{membres:d.membres.map(m=>Object.assign({},m,{tel:'',adresse:''}))})))}catch(_){}}
+function appliquer(d,cache){if(!d)return;['membres','vers','kourels','liens','bark','dep','reu','archives'].forEach(k=>S[k]=d[k]||[]);S.annee=d.annee||'';S.resume=d.resume||null;S.report=d.report||0;S.objectif=d.objectif||0;S.loaded=true;
+  if(!cache&&!S.write){try{localStorage.setItem('dmtl_data',JSON.stringify(Object.assign({},d,{membres:d.membres.map(m=>Object.assign({},m,{tel:'',adresse:''}))})))}catch(_){}}
   render()}
 const api=(fn,...a)=>gs('op',TOKEN,fn,a).then(appliquer);
-function sortir(){const t=TOKEN;S.write=false;TOKEN='';try{localStorage.removeItem('dmtl_tok')}catch(_){}if(t&&API_OK)gs('deconnexion',t).catch(()=>{});S.membres.forEach(m=>{m.tel='';m.adresse=''});render()}
+function sortir(){const t=TOKEN;S.write=false;try{localStorage.removeItem('dmtl_data')}catch(_){}S.vers=[];S.membres.forEach(m=>m.sass=0);TOKEN='';try{localStorage.removeItem('dmtl_tok')}catch(_){}if(t&&API_OK)gs('deconnexion',t).catch(()=>{});S.membres.forEach(m=>{m.tel='';m.adresse=''});render()}
 async function save(p,ok){try{await p;if(ok)toast(ok);return true}catch(e){
   if(/SESSION/.test(e.message)){sortir();status('Session terminée : reconnectez-vous avec le code.')}
   else if(/Action inconnue/.test(e.message))status('Pour cette option, il faut d\'abord mettre à jour le script Google.');
@@ -332,14 +332,18 @@ const kourelsDe=id=>S.liens.filter(l=>l.membre===id).map(l=>S.kourels.find(k=>k.
 const membresDe=kid=>S.liens.filter(l=>l.kourel===kid).map(l=>S.membres.find(m=>m.id===l.membre)).filter(Boolean);
 function totaux(){const sass=S.membres.reduce((t,m)=>t+m.sass,0),v=S.vers.reduce((t,x)=>t+x.montant,0),
   b=S.bark.reduce((t,x)=>t+(x.montant||0),0),bc=S.bark.filter(x=>x.type!=='Matériel').reduce((t,x)=>t+(x.montant||0),0),d=S.dep.reduce((t,x)=>t+x.montant,0);
-  const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);return {sass,v,b,bc,d,reste,report:S.report||0,caisse:(S.report||0)+v+bc-d}}
-const anneeCour=()=>S.annee||String((S.vers.map(x=>x.date).sort()[0]||today()).slice(0,4));
+  const reste=S.membres.reduce((t,m)=>t+Math.max(0,m.sass-verse(m.id)),0);const R=!S.write&&S.resume;
+  if(R)return {sass:R.sass,v:R.v,b,bc,d,reste:R.reste,report:S.report||0,caisse:(S.report||0)+R.v+bc-d};
+  return {sass,v,b,bc,d,reste,report:S.report||0,caisse:(S.report||0)+v+bc-d}}
+const anneeCour=()=>S.annee||(!S.write&&S.resume&&S.resume.annee)||String((S.vers.map(x=>x.date).sort()[0]||today()).slice(0,4));
 const avatar=m=>`<span class="av">${m.photo&&PH[m.id]?`<img src="${PH[m.id]}" alt="">`:esc(ini(m))}</span>`;
 
 // ---------- rendu ----------
 function render(){
   $('#mode').textContent=S.write?'✏️ Trésorier connecté':'👁 Consultation';
   $('#btnAdmin').textContent=S.write?'Se déconnecter':'Connexion trésorier';$('#btnCode').hidden=!S.write;
+  if(!S.write&&S.tab==='membres')S.tab='accueil';
+  $('[data-tab=membres]').hidden=!S.write;$('#recap').hidden=!S.write;
   $$('[data-page]').forEach(p=>p.hidden=p.dataset.page!==S.tab);
   $$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));
   ['#addMem','#addKourel','#fBark','#fReu','#fDep'].forEach(s=>$(s).hidden=!S.write);
@@ -351,7 +355,7 @@ function render(){
    if($('#objBtn'))$('#objBtn').onclick=fixerObjectif}
   {const l=$('#kVerse').parentElement.querySelector('.lab');if(l)l.textContent='Sass versé '+anneeCour()}
   $('#kVerse').textContent=F(T.v);$('#kBar').style.width=T.sass?Math.min(100,100*T.v/T.sass)+'%':'0';$('#kVerseS').textContent=T.sass?`sur ${F(T.sass)} attendus`:'aucun sass fixé';
-  $('#kReste').textContent=F(T.reste);const aj=S.membres.filter(m=>m.sass&&verse(m.id)>=m.sass).length;$('#kResteS').textContent=`${aj} / ${S.membres.length} à jour`;
+  $('#kReste').textContent=F(T.reste);const R=!S.write&&S.resume,aj=R?R.aj:S.membres.filter(m=>m.sass&&verse(m.id)>=m.sass).length;$('#kResteS').textContent=`${aj} / ${R?R.n:S.membres.length} à jour`;
   $('#kBark').textContent=F(T.b);const nmat=S.bark.filter(x=>x.type==='Matériel').length,naut=S.bark.filter(x=>x.type==='Autre').length;$('#kBarkS').textContent=`${S.bark.length} don${S.bark.length>1?'s':''}${nmat||naut?' dont '+[nmat?nmat+' en matériel':'',naut?naut+' autre'+(naut>1?'s':''):''].filter(Boolean).join(' et '):''}`;
   $('#kMem').textContent=S.membres.length;{const nk=S.kourels.filter(k=>catDe(k)==='kourel').length,nc=S.kourels.filter(k=>catDe(k)==='commission').length;$('#kMemS').textContent=`${nk} kourels${nc?' · '+nc+' commissions':''}`}
   const nx=S.reu.filter(r=>r.date>=today()).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure))[0];
@@ -636,7 +640,7 @@ $('#btnCode').onclick=()=>{
     if(!a)return err('Tapez le code actuel.');if(!/^\d{4}$/.test(n))return err('Le nouveau code doit avoir exactement 4 chiffres.');if(n!==c)return err('Les deux nouveaux codes ne sont pas pareils.');
     try{const t=await gs('changerCode',TOKEN,a,n);TOKEN=t;try{localStorage.setItem('dmtl_tok',t)}catch(_){}fermer();toast('Nouveau code enregistré ✅')}
     catch(e){err(/SESSION/.test(e.message)?'Session terminée : reconnectez-vous.':e.message)}}};
-$('#btnAdmin').onclick=()=>{if(S.write){sortir();toast('Déconnecté');return}
+$('#btnAdmin').onclick=()=>{if(S.write){sortir();charger();toast('Déconnecté');return}
   dlg(`<div><div class="lab">Réservé au trésorier</div><h2>Connexion</h2></div><input id="lgPin" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="Code du trésorier">
     <div class="lmsg" id="lgMsg" hidden></div><div class="acts"><button class="btn" type="button" id="lgNo">Annuler</button><button class="btn pri" type="button" id="lgOk">Se connecter</button></div>`);
   $('#lgNo').onclick=fermer;$('#lgPin').focus();const err=t=>{const x=$('#lgMsg');x.textContent=t;x.hidden=false};

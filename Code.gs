@@ -134,7 +134,18 @@ const OPS={
 
 // ---------- ce que l'application peut demander ----------
 const API = {
-  getData(t) { const ok = sessionOk(t); return fusion(publiques(), ok ? privees() : { membres: {} }, ok); },
+  getData(t) {
+    const ok = sessionOk(t), p = publiques();
+    if (ok) return fusion(p, privees(), true);
+    // consultation : pas de montant par membre, seulement les totaux du Dahira
+    const vm = id => somme(p.vers.filter(x => x.membre === id));
+    p.resume = { annee: anneeDe(p), sass: somme(p.membres, m => m.sass || 0), v: somme(p.vers), n: p.membres.length,
+      aj: p.membres.filter(m => m.sass && vm(m.id) >= m.sass).length, reste: somme(p.membres, m => Math.max(0, (m.sass || 0) - vm(m.id))) };
+    p.membres = p.membres.map(m => ({ id: m.id, prenom: m.prenom, nom: m.nom, ordre: m.ordre, sass: 0, photo: false, tel: '', adresse: '' }));
+    p.vers = [];
+    p.archives = (p.archives || []).map(a => Object.assign({}, a, { membres: [] }));
+    return p;
+  },
   connexion(c) {
     const lock = LockService.getScriptLock(); lock.waitLock(15000);
     try {
