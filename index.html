@@ -521,16 +521,20 @@ function montrer(cv,nom,texte){const url=cv.toDataURL('image/png');
   $('#iDl').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=nom;document.body.appendChild(a);a.click();a.remove();toast('Image téléchargée (sinon : appui long sur l\'image)')};
   $('#iSh').onclick=()=>cv.toBlob(async b=>{const f=new File([b],nom,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:GROUPE});return}}catch(_){return}$('#iDl').click()})}
 const fichier=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-async function recu(o){const cv=$('#cv'),W=720,H=900;cv.width=W;cv.height=H;const c=cv.getContext('2d');c.fillStyle='#f1f7f2';c.fillRect(0,0,W,H);
+async function recu(o){const cv=$('#cv'),W=720,H=1010;cv.width=W;cv.height=H;const c=cv.getContext('2d');c.fillStyle='#f1f7f2';c.fillRect(0,0,W,H);
   c.save();rr(c,24,24,W-48,H-48,26);c.clip();c.fillStyle='#fff';c.fillRect(0,0,W,H);c.translate(24,24);await entete(c,W-48,200,o.titre);c.restore();
   let y=290;o.lignes.forEach(([a,b,col])=>{c.fillStyle='#5f7f6c';c.font='700 16px "Segoe UI",sans-serif';c.fillText(a.toUpperCase(),64,y);c.fillStyle=col||'#0f2a1a';c.font='600 28px "Segoe UI",sans-serif';wrap(c,b,64,y+36,W-128,32,2);
     c.strokeStyle='#cfe3d5';c.setLineDash([6,6]);c.beginPath();c.moveTo(64,y+58);c.lineTo(W-64,y+58);c.stroke();c.setLineDash([]);y+=96});
   c.fillStyle='#e6f2e9';rr(c,64,y,W-128,110,18);c.fill();c.fillStyle='#5f7f6c';c.font='700 16px "Segoe UI",sans-serif';c.fillText(o.mtLab,88,y+38);
   c.fillStyle='#0b6b35';c.font='700 40px ui-monospace,Menlo,monospace';c.fillText(o.mt,88,y+88);
   c.save();c.translate(W-150,y+56);c.rotate(-.18);c.strokeStyle='#15803d';c.lineWidth=5;rr(c,-82,-32,164,64,12);c.stroke();c.fillStyle='#15803d';c.font='800 34px "Segoe UI",sans-serif';c.textAlign='center';c.fillText(o.tampon||'REÇU',0,12);c.restore();
-  c.fillStyle='#34506f';c.font='500 17px "Segoe UI",sans-serif';c.fillText(o.pied1||'Jërëjëf ! Qu\'Allah agrée.',64,y+160);c.fillText('Wave ou Orange Money : '+NUMERO,64,y+190);return cv}
+  c.fillStyle='#34506f';c.font='500 17px "Segoe UI",sans-serif';c.fillText(o.pied1||'Jërëjëf ! Qu\'Allah agrée.',64,y+160);c.fillText('Wave ou Orange Money : '+NUMERO,64,y+190);
+  try{const sg=await charge('signature.png'),bw=175,bh=Math.round(bw*sg.height/sg.width),sx=W-74-bw,sy=y+120;c.drawImage(sg,sx,sy,bw,bh);
+    c.strokeStyle='#9bb8a5';c.lineWidth=1.5;c.beginPath();c.moveTo(sx-10,sy+bh+6);c.lineTo(W-64,sy+bh+6);c.stroke();
+    c.fillStyle='#5f7f6c';c.font='700 15px "Segoe UI",sans-serif';c.textAlign='center';c.fillText('LE TRÉSORIER',sx+bw/2-5,sy+bh+28);c.textAlign='left'}catch(_){}
+  return cv}
 async function recuVers(id){const v=S.vers.find(x=>x.id===id),m=v&&S.membres.find(x=>x.id===v.membre);if(!v||!m)return;const r=Math.max(0,m.sass-verse(m.id));
-  const cv=await recu({titre:'REÇU DE SASS · N° '+v.recu,lignes:[['Reçu de',nomC(m)],['Mode de paiement',MD(v).l,MD(v).hex],['Date du versement',fd(v.date)],['Sass : versé / total',`${N(verse(m.id))} / ${N(m.sass)} FCFA${r?' · reste '+N(r)+' F':' · à jour ✓'}`]],mtLab:'MONTANT VERSÉ',mt:F(v.montant),tampon:'PAYÉ'});
+  const cv=await recu({titre:'REÇU DE SASS · N° '+v.recu,lignes:[['Reçu de',nomC(m)],['Mode de paiement',MD(v).l,MD(v).hex],['Date du versement',fd(v.date)],['Sass : versé / total',`${N(verse(m.id))} / ${N(m.sass)} FCFA${r?' · reste '+N(r)+' F':' · à jour ✓'}`]],mtLab:'MONTANT VERSÉ',mt:F(v.montant),tampon:'VERSÉ'});
   montrer(cv,`recu-dmtl-${fichier(nomC(m))}-${v.recu}.png`,[`🧾 *REÇU DE SASS — ${GROUPE}*`,`N° ${v.recu}`,'',`👤 ${nomC(m)}`,`💰 Montant : ${F(v.montant)}`,`💳 ${MD(v).l} · le ${fd(v.date)}`,`📊 Versé : ${F(verse(m.id))} / ${F(m.sass)}${r?` (reste ${F(r)})`:' ✅ à jour'}`,'','Jërëjëf !'].join('\n'))}
 async function recuBark(id){const b=S.bark.find(x=>x.id===id);if(!b)return;const mat=b.type!=='Argent';
   const cv=await recu({titre:'BARKELOU',lignes:[['Donateur',b.donateur],['Type',b.type],['Date',fd(b.date)],['Description',b.desc||'—']],mtLab:b.type==='Autre'?'DON':mat?'DON EN MATÉRIEL':'MONTANT',mt:mat?(b.desc||b.type).slice(0,22):F(b.montant),tampon:'MERCI',pied1:'Jërëjëf pour votre Barkelou ! Qu\'Allah agrée.'});
